@@ -1,0 +1,523 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Cpmk;
+use App\Models\Kurikulum;
+use App\Models\Mahasiswa;
+use App\Models\MataKuliah;
+use App\Models\Portofolio;
+use App\Models\RelasiCapaian;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class EvaluasiCpmkPortofolioTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        \Illuminate\Support\Facades\DB::statement('PRAGMA foreign_keys = OFF;');
+
+        if (! \Illuminate\Support\Facades\Schema::hasTable('penilaian_komponens')) {
+            \Illuminate\Support\Facades\Schema::create('penilaian_komponens', function ($table) {
+                $table->id();
+                $table->string('nim')->nullable();
+                $table->string('kode_mk')->nullable();
+                $table->unsignedBigInteger('user_id')->nullable();
+                $table->string('smt')->nullable();
+                $table->string('tahun_akademik')->nullable();
+                $table->decimal('kehadiran', 5, 2)->default(0);
+                $table->decimal('tugas', 5, 2)->default(0);
+                $table->decimal('kuiz', 5, 2)->default(0);
+                $table->decimal('praktik', 5, 2)->default(0);
+                $table->decimal('uts', 5, 2)->default(0);
+                $table->decimal('uas', 5, 2)->default(0);
+                $table->decimal('nilai_mbkm', 5, 2)->default(0);
+                $table->decimal('nilai_akhir', 5, 2)->default(0);
+                $table->string('nilai_huruf')->nullable();
+                $table->string('nik')->nullable();
+                $table->string('dosen3')->nullable();
+                $table->string('prodi')->nullable();
+                $table->timestamps();
+            });
+        }
+
+        if (! \Illuminate\Support\Facades\Schema::hasTable('portofolio_details')) {
+            \Illuminate\Support\Facades\Schema::create('portofolio_details', function ($table) {
+                $table->id();
+                $table->unsignedBigInteger('portofolio_id');
+                $table->string('kode_cpmk');
+                $table->string('prodi')->nullable();
+                $table->text('refleksi_analisis')->nullable();
+                $table->text('program_perbaikan')->nullable();
+                $table->timestamps();
+            });
+        }
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('portofolios')) {
+            \Illuminate\Support\Facades\Schema::table('portofolios', function (\Illuminate\Database\Schema\Blueprint $table) {
+                $cols = [
+                    'prodi' => fn () => $table->string('prodi')->nullable(),
+                    'integrasi_penelitian' => fn () => $table->string('integrasi_penelitian')->nullable(),
+                    'integrasi_pengabmas' => fn () => $table->string('integrasi_pengabmas')->nullable(),
+                    'lik_jurnal_pengajaran' => fn () => $table->string('lik_jurnal_pengajaran')->nullable(),
+                    'link_presensi_kehadiran_mahasiswa' => fn () => $table->string('link_presensi_kehadiran_mahasiswa')->nullable(),
+                    'link_bahan_ajar' => fn () => $table->string('link_bahan_ajar')->nullable(),
+                    'link_analisis_soal' => fn () => $table->string('link_analisis_soal')->nullable(),
+                    'link_sampel_pekerjaan_mahasiswa' => fn () => $table->string('link_sampel_pekerjaan_mahasiswa')->nullable(),
+                    'link_nilai_panjang' => fn () => $table->string('link_nilai_panjang')->nullable(),
+                    'status_kaprodi' => fn () => $table->string('status_kaprodi')->default('Pending'),
+                    'status_dekan' => fn () => $table->string('status_dekan')->default('Pending'),
+                    'catatan_kaprodi' => fn () => $table->text('catatan_kaprodi')->nullable(),
+                    'catatan_dekan' => fn () => $table->text('catatan_dekan')->nullable(),
+                    'kelas' => fn () => $table->string('kelas')->nullable(),
+                ];
+
+                foreach ($cols as $name => $adder) {
+                    if (! \Illuminate\Support\Facades\Schema::hasColumn('portofolios', $name)) {
+                        $adder();
+                    }
+                }
+            });
+        }
+
+        try {
+            \Illuminate\Support\Facades\Schema::table('mata_kuliah', function ($table) {
+                $table->unique('kode_mk');
+            });
+        } catch (\Exception $e) {
+        }
+        try {
+            \Illuminate\Support\Facades\Schema::table('cpl_prodi', function ($table) {
+                $table->unique('kode_cpl');
+            });
+        } catch (\Exception $e) {
+        }
+        try {
+            \Illuminate\Support\Facades\Schema::table('cpmk', function ($table) {
+                $table->unique('kode_cpmk');
+            });
+        } catch (\Exception $e) {
+        }
+        try {
+            \Illuminate\Support\Facades\Schema::table('sub_cpmk', function ($table) {
+                $table->unique('kode_sub_cpmk');
+            });
+        } catch (\Exception $e) {
+        }
+    }
+
+    public function test_evaluasi_cpmk_loads_list_cpmk_and_populates_cpmk_inputs_for_ap1101(): void
+    {
+        $user = User::factory()->create();
+        $user->profil()->create([
+            'prodi' => 'profesi apoteker',
+            'fakultas' => 'Fakultas Kesehatan',
+            'jabatan_struktural' => 'Dosen',
+            'nidn' => '1234567890',
+            'nik' => '987654321',
+        ]);
+
+        $fakultas = \App\Models\Fakultas::create([
+            'nama_fakultas' => 'Kesehatan',
+            'kode_fakultas' => 'FKES',
+        ]);
+
+        $prodi = \App\Models\Prodi::create([
+            'fakultas_id' => $fakultas->id,
+            'nama_prodi' => 'profesi apoteker',
+            'kode_prodi' => 'APT',
+            'jenjang' => 'Profesi',
+        ]);
+
+        $kurikulum = Kurikulum::create([
+            'prodi_id' => $prodi->id,
+            'nama_kurikulum' => 'Kurikulum Apoteker 2024',
+            'tahun' => 2024,
+            'is_aktif' => true,
+        ]);
+
+        $mk = MataKuliah::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_mk' => 'AP1101',
+            'nama_mk' => 'PKPA Rumah Sakit',
+            'sks' => 4,
+            'smt' => 1,
+            'prodi' => 'profesi apoteker',
+        ]);
+
+        $cpl1 = \App\Models\Cpl::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_cpl' => 'CPL01',
+            'deskripsi_cpl' => 'Deskripsi CPL 01',
+            'prodi' => 'profesi apoteker',
+        ]);
+
+        $cpl2 = \App\Models\Cpl::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_cpl' => 'CPL02',
+            'deskripsi_cpl' => 'Deskripsi CPL 02',
+            'prodi' => 'profesi apoteker',
+        ]);
+
+        $cpmk1 = Cpmk::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_cpmk' => 'CPMK01',
+            'deskripsi_cpmk' => 'Mampu memahami manajemen obat',
+            'prodi' => 'profesi apoteker',
+        ]);
+
+        $cpmk2 = Cpmk::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_cpmk' => 'CPMK02',
+            'deskripsi_cpmk' => 'Mampu mengelola pelayanan farmasi klinik',
+            'prodi' => 'profesi apoteker',
+        ]);
+
+        $subCpmk1 = \App\Models\SubCpmk::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_sub_cpmk' => 'Sub-CPMK01',
+            'uraian_sub_cpmk' => 'Uraian Sub CPMK 01',
+            'materi_pembelajaran' => 'Materi Sub CPMK 01',
+            'prodi' => 'profesi apoteker',
+        ]);
+
+        $subCpmk2 = \App\Models\SubCpmk::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_sub_cpmk' => 'Sub-CPMK02',
+            'uraian_sub_cpmk' => 'Uraian Sub CPMK 02',
+            'materi_pembelajaran' => 'Materi Sub CPMK 02',
+            'prodi' => 'profesi apoteker',
+        ]);
+
+        RelasiCapaian::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_mk' => 'AP1101',
+            'kode_cpl' => 'CPL01',
+            'kode_cpmk' => 'CPMK01',
+            'kode_sub_cpmk' => 'Sub-CPMK01',
+            'prodi' => '',
+        ]);
+
+        RelasiCapaian::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_mk' => 'AP1101',
+            'kode_cpl' => 'CPL02',
+            'kode_cpmk' => 'CPMK02',
+            'kode_sub_cpmk' => 'Sub-CPMK02',
+            'prodi' => 'profesi apoteker',
+        ]);
+
+        Mahasiswa::create([
+            'nim' => '2401001',
+            'nama' => 'Ahmad Apoteker',
+            'angkatan' => '2024',
+            'prodi' => 'profesi apoteker',
+            'kelas' => 'A',
+        ]);
+
+        $this->actingAs($user);
+
+        Livewire::test(\App\Livewire\EvaluasiCpmkManager::class, [
+            'angkatan' => '2024',
+            'kode_mk' => 'AP1101',
+            'kelas' => 'A',
+        ])
+            ->assertSet('kode_mk', 'AP1101')
+            ->assertSet('angkatan', '2024')
+            ->assertCount('list_cpmk', 2)
+            ->set('confirmingPortofolio', true)
+            ->assertCount('list_cpmk', 2)
+            ->assertSet('cpmk_inputs.CPMK01.refleksi', '')
+            ->assertSet('cpmk_inputs.CPMK01.perbaikan', '')
+            ->set('link_rps', 'drive.google.com/file/d/rps')
+            ->set('lik_jurnal_pengajaran', 'drive.google.com/file/d/jurnal')
+            ->set('link_presensi_kehadiran_mahasiswa', 'drive.google.com/file/d/presensi')
+            ->set('link_bahan_ajar', 'drive.google.com/file/d/bahan')
+            ->set('link_analisis_soal', 'drive.google.com/file/d/soal')
+            ->set('link_sampel_pekerjaan_mahasiswa', 'drive.google.com/file/d/sampel')
+            ->set('link_nilai_panjang', 'drive.google.com/file/d/nilai')
+            ->set('cpmk_inputs.CPMK01.refleksi', 'Refleksi CPMK01 dengan format CKEditor')
+            ->set('cpmk_inputs.CPMK01.perbaikan', 'Perbaikan CPMK01 dengan format CKEditor')
+            ->set('cpmk_inputs.CPMK02.refleksi', 'Refleksi CPMK02 dengan format CKEditor')
+            ->set('cpmk_inputs.CPMK02.perbaikan', 'Perbaikan CPMK02 dengan format CKEditor')
+            ->call('savePortofolio')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('portofolios', [
+            'kode_mk' => 'AP1101',
+            'angkatan' => '2024',
+            'kelas' => 'A',
+        ]);
+
+        $portofolio = Portofolio::where('kode_mk', 'AP1101')->first();
+        $this->assertNotNull($portofolio);
+        $this->assertDatabaseHas('portofolio_details', [
+            'portofolio_id' => $portofolio->id,
+            'kode_cpmk' => 'CPMK01',
+            'refleksi_analisis' => 'Refleksi CPMK01 dengan format CKEditor',
+            'program_perbaikan' => 'Perbaikan CPMK01 dengan format CKEditor',
+        ]);
+    }
+
+    public function test_fill_dummy_portofolio_populates_contextual_drive_links_and_dynamic_reflections(): void
+    {
+        $user = User::factory()->create();
+        $user->profil()->create([
+            'prodi' => 'profesi apoteker',
+            'fakultas' => 'Fakultas Kesehatan',
+            'jabatan_struktural' => 'Dosen',
+            'nidn' => '1234567890',
+            'nik' => '987654321',
+        ]);
+
+        $fakultas = \App\Models\Fakultas::create([
+            'nama_fakultas' => 'Kesehatan',
+            'kode_fakultas' => 'FKES',
+        ]);
+
+        $prodi = \App\Models\Prodi::create([
+            'fakultas_id' => $fakultas->id,
+            'nama_prodi' => 'profesi apoteker',
+            'kode_prodi' => 'APT',
+            'jenjang' => 'Profesi',
+        ]);
+
+        $kurikulum = Kurikulum::create([
+            'prodi_id' => $prodi->id,
+            'nama_kurikulum' => 'Kurikulum 2024',
+            'tahun' => 2024,
+            'is_aktif' => true,
+        ]);
+
+        MataKuliah::create([
+            'kode_mk' => 'IK2105',
+            'nama_mk' => 'Pemrograman Web',
+            'kurikulum_id' => $kurikulum->id,
+            'prodi' => 'profesi apoteker',
+            'sks' => 3,
+            'smt' => 2,
+        ]);
+
+        \App\Models\Cpl::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_cpl' => 'CPL01',
+            'deskripsi_cpl' => 'Deskripsi CPL 01',
+            'prodi' => 'profesi apoteker',
+        ]);
+
+        Cpmk::create(['kode_cpmk' => 'CPMK01', 'deskripsi_cpmk' => 'CPMK 1 Pemrograman Web', 'kurikulum_id' => $kurikulum->id, 'prodi' => 'profesi apoteker']);
+
+        \App\Models\SubCpmk::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_sub_cpmk' => 'Sub-CPMK01',
+            'uraian_sub_cpmk' => 'Uraian Sub CPMK 01',
+            'materi_pembelajaran' => 'Materi Sub CPMK 01',
+            'prodi' => 'profesi apoteker',
+        ]);
+
+        RelasiCapaian::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_mk' => 'IK2105',
+            'kode_cpl' => 'CPL01',
+            'kode_cpmk' => 'CPMK01',
+            'kode_sub_cpmk' => 'Sub-CPMK01',
+            'prodi' => 'profesi apoteker',
+        ]);
+
+        $this->actingAs($user);
+
+        $test = Livewire::test(\App\Livewire\EvaluasiCpmkManager::class, [
+            'angkatan' => '2024',
+            'kode_mk' => 'IK2105',
+        ])
+            ->set('confirmingPortofolio', true)
+            ->set('useDummyData', true)
+            ->assertSet('link_rps', 'https://drive.google.com/file/d/1RPS-IK2105-2024-RPS-Kurikulum/view?usp=sharing')
+            ->assertSet('link_presensi_kehadiran_mahasiswa', 'https://docs.google.com/spreadsheets/d/1PRS-IK2105-2024-Presensi-Kehadiran-Mahasiswa/edit?usp=sharing');
+
+        $refleksi = $test->get('cpmk_inputs.CPMK01.refleksi');
+        $this->assertStringContainsString('Partisipasi mahasiswa cenderung kurang aktif', $refleksi);
+        $this->assertStringContainsString('Persiapan UTS kurang', $refleksi);
+
+        $perbaikan = $test->get('cpmk_inputs.CPMK01.perbaikan');
+        $this->assertStringContainsString('Mengubah Strategi Pembelajaran', $perbaikan);
+        $this->assertStringContainsString('Penguatan Persiapan Ujian', $perbaikan);
+    }
+
+    public function test_fill_dummy_portofolio_evaluates_both_rerata_and_persentase_criteria(): void
+    {
+        $user = User::factory()->create();
+        $user->profil()->create([
+            'prodi' => 'profesi apoteker',
+            'fakultas' => 'Fakultas Kesehatan',
+            'jabatan_struktural' => 'Dosen',
+            'nidn' => '1234567890',
+            'nik' => '987654321',
+        ]);
+
+        $fakultas = \App\Models\Fakultas::create([
+            'nama_fakultas' => 'Kesehatan',
+            'kode_fakultas' => 'FKES',
+        ]);
+
+        $prodi = \App\Models\Prodi::create([
+            'fakultas_id' => $fakultas->id,
+            'nama_prodi' => 'profesi apoteker',
+            'kode_prodi' => 'APT',
+            'jenjang' => 'Profesi',
+        ]);
+
+        $kurikulum = Kurikulum::create([
+            'prodi_id' => $prodi->id,
+            'nama_kurikulum' => 'Kurikulum 2024',
+            'tahun' => 2024,
+            'is_aktif' => true,
+        ]);
+
+        MataKuliah::create([
+            'kode_mk' => 'IK2105',
+            'nama_mk' => 'Pemrograman Web',
+            'kurikulum_id' => $kurikulum->id,
+            'prodi' => 'profesi apoteker',
+            'sks' => 3,
+            'smt' => 2,
+        ]);
+
+        Cpmk::create(['kode_cpmk' => 'CPMK01', 'deskripsi_cpmk' => 'CPMK 1 Pemrograman Web', 'kurikulum_id' => $kurikulum->id, 'prodi' => 'profesi apoteker']);
+
+        \App\Models\SubCpmk::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_sub_cpmk' => 'Sub-CPMK01',
+            'uraian_sub_cpmk' => 'Uraian Sub CPMK 01',
+            'materi_pembelajaran' => 'Materi Sub CPMK 01',
+            'prodi' => 'profesi apoteker',
+        ]);
+
+        \App\Models\MetodePenilaian::create([
+            'kode_mk' => 'IK2105',
+            'kode_cpmk' => 'CPMK01',
+            'kode_sub_cpmk' => 'Sub-CPMK01',
+            'prodi' => 'profesi apoteker',
+            'uts' => 100,
+        ]);
+
+        Mahasiswa::create([
+            'nim' => '2401002',
+            'nama' => 'Budi Mhs',
+            'angkatan' => '2024',
+            'prodi' => 'profesi apoteker',
+        ]);
+
+        \Illuminate\Support\Facades\DB::table('penilaian_komponens')->insert([
+            'nim' => '2401002',
+            'kode_mk' => 'IK2105',
+            'uts' => 65, // Rerata = 65 (< 70), Kat = Sedang (>= 60), Persentase = 100% (>= 60%)
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        \App\Models\Cpl::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_cpl' => 'CPL01',
+            'deskripsi_cpl' => 'Deskripsi CPL 01',
+            'prodi' => 'profesi apoteker',
+        ]);
+
+        RelasiCapaian::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_mk' => 'IK2105',
+            'kode_cpl' => 'CPL01',
+            'kode_cpmk' => 'CPMK01',
+            'kode_sub_cpmk' => 'Sub-CPMK01',
+            'prodi' => 'profesi apoteker',
+        ]);
+
+        $this->actingAs($user);
+
+        $test = Livewire::test(\App\Livewire\EvaluasiCpmkManager::class, [
+            'angkatan' => '2024',
+            'kode_mk' => 'IK2105',
+        ])
+            ->set('confirmingPortofolio', true)
+            ->set('useDummyData', true);
+
+        // Memastikan karena Rerata Nilai (65) < 70, maka status dianggap Belum Tercapai
+        $refleksi = $test->get('cpmk_inputs.CPMK01.refleksi');
+        $this->assertStringContainsString('Partisipasi mahasiswa cenderung kurang aktif', $refleksi);
+        $this->assertStringContainsString('Persiapan UTS kurang', $refleksi);
+    }
+
+    public function test_auto_fill_data_can_be_used_during_edit_mode(): void
+    {
+        $user = User::factory()->create();
+        $user->profil()->create([
+            'prodi' => 'profesi apoteker',
+            'fakultas' => 'Fakultas Kesehatan',
+            'jabatan_struktural' => 'Dosen',
+            'nidn' => '1234567890',
+            'nik' => '987654321',
+        ]);
+
+        $fakultas = \App\Models\Fakultas::create([
+            'nama_fakultas' => 'Kesehatan',
+            'kode_fakultas' => 'FKES',
+        ]);
+
+        $prodi = \App\Models\Prodi::create([
+            'fakultas_id' => $fakultas->id,
+            'nama_prodi' => 'profesi apoteker',
+            'kode_prodi' => 'APT',
+            'jenjang' => 'Profesi',
+        ]);
+
+        $kurikulum = Kurikulum::create([
+            'prodi_id' => $prodi->id,
+            'nama_kurikulum' => 'Kurikulum 2024',
+            'tahun' => 2024,
+            'is_aktif' => true,
+        ]);
+
+        MataKuliah::create([
+            'kode_mk' => 'IK2105',
+            'nama_mk' => 'Pemrograman Web',
+            'kurikulum_id' => $kurikulum->id,
+            'prodi' => 'profesi apoteker',
+            'sks' => 3,
+            'smt' => 2,
+        ]);
+
+        Portofolio::create([
+            'kode_mk' => 'IK2105',
+            'angkatan' => '2024',
+            'prodi' => 'profesi apoteker',
+            'link_rps' => 'https://old-link.com/rps',
+            'lik_jurnal_pengajaran' => 'https://old-link.com/jurnal',
+            'link_presensi_kehadiran_mahasiswa' => 'https://old-link.com/presensi',
+            'link_bahan_ajar' => 'https://old-link.com/bahan',
+            'link_analisis_soal' => 'https://old-link.com/analisis',
+            'link_sampel_pekerjaan_mahasiswa' => 'https://old-link.com/sampel',
+            'link_nilai_panjang' => 'https://old-link.com/nilai',
+        ]);
+
+        $this->actingAs($user);
+
+        Livewire::test(\App\Livewire\EvaluasiCpmkManager::class, [
+            'angkatan' => '2024',
+            'kode_mk' => 'IK2105',
+        ])
+            ->assertSet('hasPortofolio', true)
+            ->assertSet('link_rps', 'https://old-link.com/rps')
+            // Aktifkan auto fill saat edit
+            ->set('useDummyData', true)
+            ->assertSet('link_rps', 'https://drive.google.com/file/d/1RPS-IK2105-2024-RPS-Kurikulum/view?usp=sharing')
+            // Matikan auto fill saat edit -> mengembalikan data asli
+            ->set('useDummyData', false)
+            ->assertSet('link_rps', 'https://old-link.com/rps');
+    }
+}

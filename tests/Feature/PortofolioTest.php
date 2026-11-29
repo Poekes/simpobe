@@ -1,0 +1,502 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PortofolioTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        \Illuminate\Support\Facades\DB::statement('PRAGMA foreign_keys = OFF;');
+
+        if (! \Illuminate\Support\Facades\Schema::hasTable('penilaian_komponens')) {
+            \Illuminate\Support\Facades\Schema::create('penilaian_komponens', function ($table) {
+                $table->id();
+                $table->string('nim')->nullable();
+                $table->string('kode_mk')->nullable();
+                $table->unsignedBigInteger('user_id')->nullable();
+                $table->string('smt')->nullable();
+                $table->string('tahun_akademik')->nullable();
+                $table->decimal('kehadiran', 5, 2)->default(0);
+                $table->decimal('tugas', 5, 2)->default(0);
+                $table->decimal('kuiz', 5, 2)->default(0);
+                $table->decimal('praktik', 5, 2)->default(0);
+                $table->decimal('uts', 5, 2)->default(0);
+                $table->decimal('uas', 5, 2)->default(0);
+                $table->decimal('nilai_mbkm', 5, 2)->default(0);
+                $table->decimal('nilai_akhir', 5, 2)->default(0);
+                $table->string('nilai_huruf')->nullable();
+                $table->string('nik')->nullable();
+                $table->string('dosen1')->nullable();
+                $table->string('dosen2')->nullable();
+                $table->string('dosen3')->nullable();
+                $table->string('prodi')->nullable();
+                $table->timestamps();
+            });
+        }
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('portofolios')) {
+            \Illuminate\Support\Facades\Schema::table('portofolios', function (\Illuminate\Database\Schema\Blueprint $table) {
+                $cols = [
+                    'prodi' => fn () => $table->string('prodi')->nullable(),
+                    'integrasi_penelitian' => fn () => $table->string('integrasi_penelitian')->nullable(),
+                    'integrasi_pengabmas' => fn () => $table->string('integrasi_pengabmas')->nullable(),
+                    'lik_jurnal_pengajaran' => fn () => $table->string('lik_jurnal_pengajaran')->nullable(),
+                    'link_presensi_kehadiran_mahasiswa' => fn () => $table->string('link_presensi_kehadiran_mahasiswa')->nullable(),
+                    'link_bahan_ajar' => fn () => $table->string('link_bahan_ajar')->nullable(),
+                    'link_analisis_soal' => fn () => $table->string('link_analisis_soal')->nullable(),
+                    'link_sampel_pekerjaan_mahasiswa' => fn () => $table->string('link_sampel_pekerjaan_mahasiswa')->nullable(),
+                    'link_nilai_panjang' => fn () => $table->string('link_nilai_panjang')->nullable(),
+                    'status_kaprodi' => fn () => $table->string('status_kaprodi')->default('Pending'),
+                    'status_dekan' => fn () => $table->string('status_dekan')->default('Pending'),
+                    'catatan_kaprodi' => fn () => $table->text('catatan_kaprodi')->nullable(),
+                    'catatan_dekan' => fn () => $table->text('catatan_dekan')->nullable(),
+                    'verified_kaprodi_at' => fn () => $table->timestamp('verified_kaprodi_at')->nullable(),
+                    'verified_dekan_at' => fn () => $table->timestamp('verified_dekan_at')->nullable(),
+                    'kelas' => fn () => $table->string('kelas')->nullable(),
+                ];
+
+                foreach ($cols as $name => $adder) {
+                    if (! \Illuminate\Support\Facades\Schema::hasColumn('portofolios', $name)) {
+                        $adder();
+                    }
+                }
+            });
+        }
+
+        try {
+            \Illuminate\Support\Facades\Schema::table('mata_kuliah', function ($table) {
+                $table->unique('kode_mk');
+            });
+        } catch (\Exception $e) {
+        }
+        try {
+            \Illuminate\Support\Facades\Schema::table('cpl_prodi', function ($table) {
+                $table->unique('kode_cpl');
+            });
+        } catch (\Exception $e) {
+        }
+        try {
+            \Illuminate\Support\Facades\Schema::table('cpmk', function ($table) {
+                $table->unique('kode_cpmk');
+            });
+        } catch (\Exception $e) {
+        }
+        try {
+            \Illuminate\Support\Facades\Schema::table('sub_cpmk', function ($table) {
+                $table->unique('kode_sub_cpmk');
+            });
+        } catch (\Exception $e) {
+        }
+    }
+
+    public function test_user_can_access_portofolio_index(): void
+    {
+        $user = User::factory()->create();
+
+        $user->profil()->create([
+            'prodi' => 'Informatika',
+            'fakultas' => 'Fakultas Sains dan Teknologi',
+            'jabatan_struktural' => 'Dosen',
+            'nidn' => '1234567890',
+            'nik' => '987654321',
+        ]);
+
+        $this->actingAs($user);
+
+        $response = $this->get('/penilaian-obe/portofolio');
+
+        $response->assertStatus(200);
+    }
+
+    public function test_user_can_download_portofolio_with_correct_dynamic_attributes(): void
+    {
+        // 1. Setup master data
+        $fakultas = \App\Models\Fakultas::create([
+            'nama_fakultas' => 'Kesehatan',
+            'kode_fakultas' => 'FKES',
+        ]);
+
+        $prodi = \App\Models\Prodi::create([
+            'fakultas_id' => $fakultas->id,
+            'nama_prodi' => 'S1 Farmasi',
+            'kode_prodi' => 'FAR-S1',
+            'jenjang' => 'S1',
+        ]);
+
+        $kurikulum = \App\Models\Kurikulum::create([
+            'prodi_id' => $prodi->id,
+            'nama_kurikulum' => 'Kurikulum Farmasi 2026',
+            'tahun' => 2026,
+            'is_aktif' => true,
+        ]);
+
+        $mk = \App\Models\MataKuliah::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_mk' => 'FA1104',
+            'nama_mk' => 'Kimia Farmasi',
+            'deskripsi' => 'Dasar kimia farmasi',
+            'sks' => 3,
+            'smt' => 1,
+            'sks_teori' => 2,
+            'sks_praktik' => 1,
+            'prodi' => 'S1 Farmasi',
+            'is_pilihan' => false,
+        ]);
+
+        // Create Cpl, Cpmk, SubCpmk
+        $cpl = \App\Models\Cpl::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_cpl' => 'CPL1',
+            'deskripsi_cpl' => 'Deskripsi CPL1',
+            'prodi' => 'S1 Farmasi',
+        ]);
+
+        $cpmk = \App\Models\Cpmk::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_cpmk' => 'CPMK1',
+            'deskripsi_cpmk' => 'Deskripsi CPMK1',
+            'prodi' => 'S1 Farmasi',
+        ]);
+
+        $subCpmk = \App\Models\SubCpmk::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_sub_cpmk' => 'Sub-CPMK1',
+            'uraian_sub_cpmk' => 'Uraian Sub-CPMK1',
+            'materi_pembelajaran' => 'Materi Kimia Farmasi',
+            'prodi' => 'S1 Farmasi',
+        ]);
+
+        // Create RelasiCapaian
+        \App\Models\RelasiCapaian::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_mk' => 'FA1104',
+            'kode_cpl' => 'CPL1',
+            'kode_cpmk' => 'CPMK1',
+            'kode_sub_cpmk' => 'Sub-CPMK1',
+            'prodi' => 'S1 Farmasi',
+        ]);
+
+        // Create MetodePenilaian
+        \App\Models\MetodePenilaian::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_mk' => 'FA1104',
+            'kode_cpmk' => 'CPMK1',
+            'kode_sub_cpmk' => 'Sub-CPMK1',
+            'prodi' => 'S1 Farmasi',
+            'uts' => 50,
+            'uas' => 50,
+        ]);
+
+        // Create Mahasiswa
+        $mahasiswa = \App\Models\Mahasiswa::create([
+            'nim' => '111111',
+            'nama' => 'Budi',
+            'angkatan' => '2024',
+            'prodi' => 'S1 Farmasi',
+        ]);
+
+        // Create PenilaianKomponen
+        \Illuminate\Support\Facades\DB::table('penilaian_komponens')->insert([
+            'nim' => '111111',
+            'kode_mk' => 'FA1104',
+            'uts' => 80,
+            'uas' => 90,
+            'prodi' => 'S1 Farmasi',
+            'tahun_akademik' => '2024',
+        ]);
+
+        // 2. Setup Dean and Kaprodi users
+        $dekanUser = User::factory()->create([
+            'name' => 'Dr. Dean Kesehatan',
+        ]);
+        $dekanUser->profil()->create([
+            'prodi' => 'S1 Farmasi',
+            'fakultas' => 'Kesehatan',
+            'jabatan_struktural' => 'Dekan',
+            'nidn' => '888888',
+            'nik' => '888888',
+        ]);
+
+        $kaprodiUser = User::factory()->create([
+            'name' => 'Dr. Kaprodi Farmasi',
+        ]);
+        $kaprodiUser->profil()->create([
+            'prodi' => 'S1 Farmasi',
+            'fakultas' => 'Kesehatan',
+            'jabatan_struktural' => 'Kaprodi',
+            'nidn' => '999999',
+            'nik' => '999999',
+        ]);
+
+        // 3. Setup Portofolio
+        $portofolio = \App\Models\Portofolio::create([
+            'kode_mk' => 'FA1104',
+            'angkatan' => '2024',
+            'link_rps' => 'http://example.com/rps',
+            'lik_jurnal_pengajaran' => 'http://example.com/jurnal',
+            'link_presensi_kehadiran_mahasiswa' => 'http://example.com/presensi',
+            'link_bahan_ajar' => 'http://example.com/bahan',
+            'link_analisis_soal' => 'http://example.com/soal',
+            'link_sampel_pekerjaan_mahasiswa' => 'http://example.com/sampel',
+            'link_nilai_panjang' => 'http://example.com/nilai',
+        ]);
+
+        // 4. Authenticate and GET the download view
+        $this->actingAs($kaprodiUser);
+
+        $response = $this->get('/portofolio/download/FA1104/2024');
+
+        $response->assertStatus(200);
+        $response->assertSee('Fakultas Kesehatan');
+        $response->assertSee('Dekan FKES');
+        $response->assertSee('Dr. Dean Kesehatan');
+        $response->assertSee('Dr. Kaprodi Farmasi');
+        $response->assertSee('Budi');
+        $response->assertSee('85.00'); // (50% * 80) + (50% * 90) = 40 + 45 = 85
+        $response->assertSee('Tinggi');
+    }
+
+    public function test_profesi_apoteker_portofolio_displays_kelas_and_filters_students_by_kelas(): void
+    {
+        $user = User::factory()->create();
+        $user->profil()->create([
+            'prodi' => 'Profesi Apoteker',
+            'fakultas' => 'Kesehatan',
+            'jabatan_struktural' => 'Dosen',
+            'nidn' => '112233',
+            'nik' => '112233',
+        ]);
+
+        \App\Models\Mahasiswa::create([
+            'nim' => 'APT001',
+            'nama' => 'Ahmad Apoteker A',
+            'angkatan' => '2024',
+            'prodi' => 'Profesi Apoteker',
+            'kelas' => 'A',
+        ]);
+
+        \App\Models\Mahasiswa::create([
+            'nim' => 'APT002',
+            'nama' => 'Budi Apoteker B',
+            'angkatan' => '2024',
+            'prodi' => 'Profesi Apoteker',
+            'kelas' => 'B',
+        ]);
+
+        \App\Models\MataKuliah::create([
+            'kode_mk' => 'APT101',
+            'nama_mk' => 'Farmasi Klinik',
+            'prodi' => 'Profesi Apoteker',
+            'sks' => 2,
+            'smt' => 1,
+        ]);
+
+        \Illuminate\Support\Facades\DB::table('penilaian_komponens')->insert([
+            ['nim' => 'APT001', 'kode_mk' => 'APT101', 'prodi' => 'Profesi Apoteker', 'tahun_akademik' => '2024/2025', 'smt' => '1', 'dosen1' => 'Dr. Apoteker'],
+            ['nim' => 'APT002', 'kode_mk' => 'APT101', 'prodi' => 'Profesi Apoteker', 'tahun_akademik' => '2024/2025', 'smt' => '1', 'dosen1' => 'Dr. Apoteker'],
+        ]);
+
+        \App\Models\Portofolio::create([
+            'kode_mk' => 'APT101',
+            'angkatan' => '2024',
+            'kelas' => 'A',
+            'prodi' => 'Profesi Apoteker',
+        ]);
+
+        $this->actingAs($user);
+
+        // Test index displays Kelas column and items
+        $indexResponse = $this->get('/penilaian-obe/portofolio');
+        $indexResponse->assertStatus(200);
+        $indexResponse->assertSee('Kelas');
+        $indexResponse->assertSee('Kelas A');
+        $indexResponse->assertSee('Kelas B');
+
+        // Test download with kelas=A shows only Ahmad Apoteker A
+        $downloadResponseA = $this->get('/portofolio/download/APT101/2024?kelas=A');
+        $downloadResponseA->assertStatus(200);
+        $downloadResponseA->assertSee('Ahmad Apoteker A');
+        $downloadResponseA->assertDontSee('Budi Apoteker B');
+
+        // Test download with kelas=B shows only Budi Apoteker B
+        $downloadResponseB = $this->get('/portofolio/download/APT101/2024?kelas=B');
+        $downloadResponseB->assertStatus(200);
+        $downloadResponseB->assertSee('Budi Apoteker B');
+        $downloadResponseB->assertDontSee('Ahmad Apoteker A');
+    }
+
+    public function test_non_apoteker_portofolio_does_not_display_kelas_and_groups_per_angkatan(): void
+    {
+        $user = User::factory()->create();
+        $user->profil()->create([
+            'prodi' => 'Informatika',
+            'fakultas' => 'Fakultas Sains dan Teknologi',
+            'jabatan_struktural' => 'Dosen',
+            'nidn' => '998877',
+            'nik' => '998877',
+        ]);
+
+        \App\Models\Mahasiswa::create([
+            'nim' => 'IF001',
+            'nama' => 'Mhs Class A',
+            'angkatan' => '2024',
+            'prodi' => 'Informatika',
+            'kelas' => 'A',
+        ]);
+
+        \App\Models\Mahasiswa::create([
+            'nim' => 'IF002',
+            'nama' => 'Mhs Class B',
+            'angkatan' => '2024',
+            'prodi' => 'Informatika',
+            'kelas' => 'B',
+        ]);
+
+        \App\Models\MataKuliah::create([
+            'kode_mk' => 'IF101',
+            'nama_mk' => 'Algoritma',
+            'prodi' => 'Informatika',
+            'sks' => 3,
+            'smt' => 1,
+        ]);
+
+        \Illuminate\Support\Facades\DB::table('penilaian_komponens')->insert([
+            ['nim' => 'IF001', 'kode_mk' => 'IF101', 'prodi' => 'Informatika', 'tahun_akademik' => '2024/2025', 'smt' => '1', 'dosen1' => 'Dr. Info'],
+            ['nim' => 'IF002', 'kode_mk' => 'IF101', 'prodi' => 'Informatika', 'tahun_akademik' => '2024/2025', 'smt' => '1', 'dosen1' => 'Dr. Info'],
+        ]);
+
+        \App\Models\Portofolio::create([
+            'kode_mk' => 'IF101',
+            'angkatan' => '2024',
+            'prodi' => 'Informatika',
+        ]);
+
+        $this->actingAs($user);
+
+        // Test index for non-Apoteker does NOT display Kelas header or dropdown
+        $indexResponse = $this->get('/penilaian-obe/portofolio');
+        $indexResponse->assertStatus(200);
+        $indexResponse->assertDontSee('-- Semua Kelas --');
+        $indexResponse->assertDontSee('Kelas A');
+        $indexResponse->assertDontSee('Kelas B');
+
+        // Test download without kelas parameter includes all students of that angkatan
+        $downloadResponse = $this->get('/portofolio/download/IF101/2024');
+        $downloadResponse->assertStatus(200);
+        $downloadResponse->assertSee('Mhs Class A');
+        $downloadResponse->assertSee('Mhs Class B');
+    }
+
+    public function test_portofolio_verification_records_history_and_timestamps(): void
+    {
+        $kaprodi = User::factory()->create(['role' => 'kaprodi']);
+        $kaprodi->profil()->create([
+            'prodi' => 'Informatika',
+            'fakultas' => 'Fakultas Sains dan Teknologi',
+            'jabatan_struktural' => 'Kaprodi',
+            'nik' => '123456789',
+            'nidn' => '123456789',
+        ]);
+
+        $portofolio = \App\Models\Portofolio::create([
+            'kode_mk' => 'IF202',
+            'angkatan' => '2024',
+            'prodi' => 'Informatika',
+            'status_kaprodi' => 'Pending',
+        ]);
+
+        $this->actingAs($kaprodi);
+
+        // 1. Kaprodi Rejects portfolio with revision note
+        $rejectResponse = $this->postJson('/portofolio/verify', [
+            'kode_mk' => 'IF202',
+            'angkatan' => '2024',
+            'role' => 'kaprodi',
+            'status' => 'Ditolak',
+            'catatan' => 'Silakan lengkapi link analisis soal.',
+        ]);
+
+        $rejectResponse->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->assertDatabaseHas('portofolios', [
+            'kode_mk' => 'IF202',
+            'status_kaprodi' => 'Ditolak',
+        ]);
+
+        // 2. Query History Endpoint
+        $historyResponse = $this->getJson('/portofolio/history/IF202/2024');
+        $historyResponse->assertStatus(200)
+            ->assertJson(['success' => true])
+            ->assertJsonPath('histories.0.status', 'Ditolak')
+            ->assertJsonPath('histories.0.catatan', 'Silakan lengkapi link analisis soal.');
+    }
+
+    public function test_portofolio_draft_save_retains_ditolak_status_until_explicitly_resubmitted(): void
+    {
+        $user = User::factory()->create(['role' => 'dosen']);
+        $user->profil()->create(['prodi' => 'Informatika', 'nik' => '1234567890', 'fakultas' => 'Fakultas Kesehatan']);
+
+        \App\Models\MataKuliah::create([
+            'kode_mk' => 'IF303',
+            'nama_mk' => 'Pemrograman Web',
+            'prodi' => 'Informatika',
+            'sks' => 3,
+            'smt' => '3',
+        ]);
+
+        $portofolio = \App\Models\Portofolio::create([
+            'kode_mk' => 'IF303',
+            'angkatan' => '2024',
+            'prodi' => 'Informatika',
+            'status_kaprodi' => 'Ditolak',
+            'catatan_kaprodi' => 'Refleksi CPMK perlu dilengkapi.',
+            'jumlah_revisi' => 0,
+        ]);
+
+        $this->actingAs($user);
+
+        // Test Livewire component
+        \Livewire\Livewire::test(\App\Livewire\EvaluasiCpmkManager::class, [
+            'angkatan' => '2024',
+            'kode_mk' => 'IF303',
+        ])
+            ->set('link_rps', 'https://drive.google.com/rps')
+            ->set('lik_jurnal_pengajaran', 'https://drive.google.com/jurnal')
+            ->set('link_presensi_kehadiran_mahasiswa', 'https://drive.google.com/presensi')
+            ->set('link_bahan_ajar', 'https://drive.google.com/bahan')
+            ->set('link_analisis_soal', 'https://drive.google.com/analisis')
+            ->set('link_sampel_pekerjaan_mahasiswa', 'https://drive.google.com/sampel')
+            ->set('link_nilai_panjang', 'https://drive.google.com/nilai')
+            ->call('savePortofolio');
+
+        // Status should STILL be Ditolak after saving draft
+        $portofolio->refresh();
+        $this->assertEquals('Ditolak', $portofolio->status_kaprodi);
+
+        // Calling submitPortofolioRevision must change status to Sudah Direvisi and increment jumlah_revisi
+        \Livewire\Livewire::test(\App\Livewire\EvaluasiCpmkManager::class, [
+            'angkatan' => '2024',
+            'kode_mk' => 'IF303',
+        ])
+            ->set('link_rps', 'https://drive.google.com/rps')
+            ->set('lik_jurnal_pengajaran', 'https://drive.google.com/jurnal')
+            ->set('link_presensi_kehadiran_mahasiswa', 'https://drive.google.com/presensi')
+            ->set('link_bahan_ajar', 'https://drive.google.com/bahan')
+            ->set('link_analisis_soal', 'https://drive.google.com/analisis')
+            ->set('link_sampel_pekerjaan_mahasiswa', 'https://drive.google.com/sampel')
+            ->set('link_nilai_panjang', 'https://drive.google.com/nilai')
+            ->call('submitPortofolioRevision');
+
+        $portofolio->refresh();
+        $this->assertEquals('Sudah Direvisi', $portofolio->status_kaprodi);
+        $this->assertEquals(1, $portofolio->jumlah_revisi);
+    }
+}
