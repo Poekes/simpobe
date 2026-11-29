@@ -79,14 +79,12 @@ class AnalisisCplTest extends TestCase
 
         // 3. Setup Kurikulum for both
         $kurikulumInfo = Kurikulum::create([
-            'prodi_id' => $prodiInfo->id,
             'nama_kurikulum' => 'Kurikulum Informatika 2026',
             'tahun' => 2026,
             'is_aktif' => true,
         ]);
 
         $kurikulumSI = Kurikulum::create([
-            'prodi_id' => $prodiSI->id,
             'nama_kurikulum' => 'Kurikulum SI 2026',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -156,7 +154,6 @@ class AnalisisCplTest extends TestCase
 
         // 3. Setup Kurikulum
         $kurikulum = Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum Informatika 2026',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -275,7 +272,6 @@ class AnalisisCplTest extends TestCase
             'fakultas_id' => $fakultas->id,
         ]);
         $kurikulum = Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum 2026',
             'tahun' => 2026,
             'is_aktif' => true,

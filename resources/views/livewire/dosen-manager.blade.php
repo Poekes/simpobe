@@ -102,19 +102,25 @@
                 <div>
                     <x-label value="Fakultas" />
                     <select wire:model.live="fakultas" class="w-full mt-1 border-gray-300 rounded-md shadow-sm text-sm">
-                        <option value="">-- Pilih Fakultas --</option>
-                        @foreach($listFakultas as $f)
-                            <option value="{{ $f->nama_fakultas }}">{{ $f->nama_fakultas }}</option>
-                        @endforeach
+                        @if($listFakultas->isEmpty())
+                            <option value="Sains dan Teknologi">Sains dan Teknologi</option>
+                        @else
+                            @foreach($listFakultas as $f)
+                                <option value="{{ $f->nama_fakultas }}">{{ $f->nama_fakultas }}</option>
+                            @endforeach
+                        @endif
                     </select>
                 </div>
                 <div>
                     <x-label value="Program Studi" />
-                    <select wire:model="prodi" class="w-full mt-1 border-gray-300 rounded-md shadow-sm text-sm {{ empty($fakultas) ? 'bg-gray-100' : '' }}" {{ empty($fakultas) ? 'disabled' : '' }}>
-                        <option value="">-- {{ empty($fakultas) ? 'Pilih Fakultas Dulu' : 'Pilih Prodi' }} --</option>
-                        @foreach($listProdi as $p)
-                            <option value="{{ $p->nama_prodi }}">{{ $p->nama_prodi }}</option>
-                        @endforeach
+                    <select wire:model="prodi" class="w-full mt-1 border-gray-300 rounded-md shadow-sm text-sm">
+                        @if($listProdi->isEmpty())
+                            <option value="S1 Informatika">S1 Informatika</option>
+                        @else
+                            @foreach($listProdi as $p)
+                                <option value="{{ $p->nama_prodi }}">{{ $p->nama_prodi }}</option>
+                            @endforeach
+                        @endif
                     </select>
                 </div>
 

@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Models\Fakultas;
 use App\Models\MataKuliah;
 use App\Models\Prodi;
 use App\Models\Rps;
@@ -24,8 +25,6 @@ class RpsList extends Component
 
     public string $filterTahunAjaran = '';
 
-    public ?int $filterProdiId = null;
-
     public string $filterStatus = '';
 
     public bool $showDetailModal = false;
@@ -42,8 +41,6 @@ class RpsList extends Component
     public string $duplicateKodeMk = '';
 
     public ?int $duplicateKoordinatorId = null;
-
-    public ?int $duplicateProdiId = null;
 
     // Rejection / Confirmation properties
     public bool $showKonfirmasiModal = false;
@@ -81,18 +78,10 @@ class RpsList extends Component
         'sortDirection' => ['except' => 'desc'],
         'perPage' => ['except' => '10'],
         'filterTahunAjaran' => ['except' => ''],
-        'filterProdiId' => ['except' => ''],
         'filterStatus' => ['except' => ''],
     ];
 
-    public function mount(): void
-    {
-        $userProdiName = auth()->user()->profil->prodi ?? null;
-        $userProdi = Prodi::where('nama_prodi', $userProdiName)->first();
-        if ($userProdi) {
-            $this->filterProdiId = $userProdi->id;
-        }
-    }
+    public function mount(): void {}
 
     public function updatingSearch(): void
     {
@@ -120,11 +109,6 @@ class RpsList extends Component
     }
 
     public function updatingFilterTahunAjaran(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingFilterProdiId(): void
     {
         $this->resetPage();
     }
@@ -168,14 +152,13 @@ class RpsList extends Component
         $this->duplicateTahunAjaran = $rps->tahun_ajaran ?: '2025/2026';
         $this->duplicateKodeMk = $rps->kode_mk;
         $this->duplicateKoordinatorId = $rps->koordinator_id;
-        $this->duplicateProdiId = $rps->prodi_id;
         $this->showDuplicateModal = true;
     }
 
     public function closeDuplicateModal(): void
     {
         $this->showDuplicateModal = false;
-        $this->reset(['duplicateSourceId', 'duplicateTahunAjaran', 'duplicateKodeMk', 'duplicateKoordinatorId', 'duplicateProdiId']);
+        $this->reset(['duplicateSourceId', 'duplicateTahunAjaran', 'duplicateKodeMk', 'duplicateKoordinatorId']);
     }
 
     public function saveDuplicate(): void
@@ -184,12 +167,10 @@ class RpsList extends Component
             'duplicateTahunAjaran' => 'required|string',
             'duplicateKodeMk' => 'required|string',
             'duplicateKoordinatorId' => 'required|integer',
-            'duplicateProdiId' => 'required|integer',
         ], [
             'duplicateTahunAjaran.required' => 'Tahun Ajaran wajib diisi.',
             'duplicateKodeMk.required' => 'Mata Kuliah wajib diisi.',
             'duplicateKoordinatorId.required' => 'Dosen Koordinator wajib diisi.',
-            'duplicateProdiId.required' => 'Program Studi wajib diisi.',
         ]);
 
         $rps = Rps::with(['pengampu', 'details', 'tugas', 'ujian'])->find($this->duplicateSourceId);
@@ -208,7 +189,6 @@ class RpsList extends Component
                 $newRps->tahun_ajaran = $this->duplicateTahunAjaran;
                 $newRps->kode_mk = $this->duplicateKodeMk;
                 $newRps->koordinator_id = $this->duplicateKoordinatorId;
-                $newRps->prodi_id = $this->duplicateProdiId;
                 $newRps->save();
 
                 // Duplicate many-to-many lecturers (pengampu)
@@ -238,7 +218,7 @@ class RpsList extends Component
 
             session()->flash('message', 'RPS berhasil disalin dengan data baru.');
             $this->showDuplicateModal = false;
-            $this->reset(['duplicateSourceId', 'duplicateTahunAjaran', 'duplicateKodeMk', 'duplicateKoordinatorId', 'duplicateProdiId']);
+            $this->reset(['duplicateSourceId', 'duplicateTahunAjaran', 'duplicateKodeMk', 'duplicateKoordinatorId']);
         } catch (\Exception $e) {
             session()->flash('error', 'Gagal menyalin RPS: '.$e->getMessage());
         }
@@ -401,7 +381,7 @@ class RpsList extends Component
 
     public function openHistoryModal(int $rpsId): void
     {
-        $this->historyRps = Rps::with(['reviewLogs.user.profil', 'mataKuliah', 'prodi'])->find($rpsId);
+        $this->historyRps = Rps::with(['reviewLogs.user.profil', 'mataKuliah'])->find($rpsId);
         $this->showHistoryModal = true;
     }
 
@@ -413,7 +393,7 @@ class RpsList extends Component
 
     public function openKelengkapanModal(int $rpsId): void
     {
-        $this->kelengkapanRps = Rps::with(['mataKuliah', 'pengampu', 'prodi'])->findOrFail($rpsId);
+        $this->kelengkapanRps = Rps::with(['mataKuliah', 'pengampu'])->findOrFail($rpsId);
         $this->calculateKelengkapan($this->kelengkapanRps);
         $this->showKelengkapanModal = true;
     }
@@ -453,22 +433,18 @@ class RpsList extends Component
             ->exists();
 
         // A.3 Visi & Misi Fak
-        $visiMisiFak = false;
-        if ($rps->prodi && $rps->prodi->fakultas_id) {
-            $visiMisiFak = \App\Models\VisiMisi::where('tipe', 'Fakultas')
-                ->where('fakultas_id', $rps->prodi->fakultas_id)
-                ->whereNotNull('visi')->where('visi', '!=', '')
-                ->exists();
-        }
+        $prodi = Prodi::current();
+        $fakultasId = $prodi?->fakultas_id ?? Fakultas::current()?->id;
+
+        $visiMisiFak = \App\Models\VisiMisi::where('tipe', 'Fakultas')
+            ->when($fakultasId, fn ($q) => $q->where('fakultas_id', $fakultasId))
+            ->whereNotNull('visi')->where('visi', '!=', '')
+            ->exists();
 
         // A.4 Visi & Misi Prodi
-        $visiMisiProdi = false;
-        if ($rps->prodi_id) {
-            $visiMisiProdi = \App\Models\VisiMisi::where('tipe', 'Prodi')
-                ->where('prodi_id', $rps->prodi_id)
-                ->whereNotNull('visi')->where('visi', '!=', '')
-                ->exists();
-        }
+        $visiMisiProdi = \App\Models\VisiMisi::where('tipe', 'Prodi')
+            ->whereNotNull('visi')->where('visi', '!=', '')
+            ->exists();
 
         // A.5 Identitas Mata Kuliah
         $identitasMk = false;
@@ -595,7 +571,7 @@ class RpsList extends Component
         if (\Illuminate\Support\Facades\Schema::hasTable('rps')) {
             if (! \Illuminate\Support\Facades\Schema::hasColumn('rps', 'tahun_ajaran')) {
                 \Illuminate\Support\Facades\Schema::table('rps', function (\Illuminate\Database\Schema\Blueprint $table) {
-                    $table->string('tahun_ajaran')->nullable()->after('prodi_id');
+                    $table->string('tahun_ajaran')->nullable()->after('user_id');
                 });
                 \Illuminate\Support\Facades\DB::table('rps')->whereNull('tahun_ajaran')->update(['tahun_ajaran' => '2025/2026']);
             } else {
@@ -639,11 +615,7 @@ class RpsList extends Component
             }
         }
 
-        $query = Rps::with(['mataKuliah', 'koordinator', 'prodi']);
-
-        if (! empty($this->filterProdiId)) {
-            $query->where('prodi_id', $this->filterProdiId);
-        }
+        $query = Rps::with(['mataKuliah', 'koordinator']);
 
         if (! empty($this->filterTahunAjaran)) {
             $query->where('tahun_ajaran', $this->filterTahunAjaran);
@@ -692,7 +664,6 @@ class RpsList extends Component
                 'mataKuliah',
                 'koordinator',
                 'pengampu',
-                'prodi',
                 'details' => function ($q) {
                     $q->orderBy('minggu')->orderBy('pertemuan');
                 },
@@ -704,7 +675,6 @@ class RpsList extends Component
         $listTahunAjaran = Rps::query()
             ->whereNotNull('tahun_ajaran')
             ->where('tahun_ajaran', '!=', '')
-            ->when(! empty($this->filterProdiId), fn ($q) => $q->where('prodi_id', $this->filterProdiId))
             ->distinct()
             ->orderBy('tahun_ajaran', 'desc')
             ->pluck('tahun_ajaran')
@@ -714,7 +684,7 @@ class RpsList extends Component
             'rpsList' => $rpsList,
             'selectedRps' => $selectedRps,
             'allDosens' => User::validDosen()->get(),
-            'allProdis' => Prodi::all(),
+            'singleProdi' => Prodi::current(),
             'allMataKuliahs' => MataKuliah::all(),
             'rekapPenelitian' => (clone $rekapQuery)->where('integrasi_penelitian', true)->count(),
             'rekapPkM' => (clone $rekapQuery)->where('integrasi_pkm', true)->count(),

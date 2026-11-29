@@ -59,6 +59,11 @@ class ProdiManager extends Component
 
                 return;
             }
+        } elseif (! $this->prodiId && Prodi::count() >= 1) {
+            session()->flash('error', 'Aplikasi hanya mendukung 1 Program Studi (S1 Informatika).');
+            $this->confirmingProdiAddition = false;
+
+            return;
         }
 
         Prodi::updateOrCreate(['id' => $this->prodiId], [

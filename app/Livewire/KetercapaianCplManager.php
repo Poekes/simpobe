@@ -48,7 +48,7 @@ class KetercapaianCplManager extends Component
 
     public function mount()
     {
-        $this->prodi_login = Auth::user()->profil->prodi ?? null;
+        $this->prodi_login = Auth::user()?->profil?->prodi ?: Prodi::currentName();
 
         // Kunci nilai properti prodi ke prodi_login
         $this->prodi = $this->prodi_login;
@@ -62,9 +62,9 @@ class KetercapaianCplManager extends Component
             ->orderBy('angkatan', 'desc')
             ->pluck('angkatan');
 
-        // Untuk options prodi, kita hanya ambil data prodi login saja agar pilihan lain tidak muncul
-        $this->options_prodi = Prodi::where('nama_prodi', $this->prodi_login)
-            ->pluck('nama_prodi');
+        // Untuk options prodi, gunakan prodi tunggal aktif
+        $options = Prodi::where('nama_prodi', $this->prodi_login)->pluck('nama_prodi');
+        $this->options_prodi = $options->isNotEmpty() ? $options : collect([$this->prodi_login]);
 
         $this->loadKelasOptions();
     }

@@ -21,13 +21,7 @@ class KurikulumManager extends Component
 
     public $deskripsi;
 
-    public $prodi_id;
-
-    public $prodi;
-
     public bool $isAdmin = false;
-
-    public ?int $filterProdiId = null;
 
     public $confirmingItemAddEdit = false;
 
@@ -41,16 +35,9 @@ class KurikulumManager extends Component
 
     public function getVisibleIds(): array
     {
-        $query = Kurikulum::query();
-        if (! $this->isAdmin) {
-            $query->where('prodi_id', $this->prodi_id);
-        } elseif ($this->filterProdiId) {
-            $query->where('prodi_id', $this->filterProdiId);
-        }
-
-        return $query
+        return Kurikulum::query()
             ->pluck('id')
-            ->map(fn ($id) => (string) $id)
+            ->map(fn ($id): string => (string) $id)
             ->toArray();
     }
 
@@ -83,19 +70,13 @@ class KurikulumManager extends Component
     {
         abort_if(! Auth::user()->isKaprodiOrSetara(), 403);
         if (! empty($this->selectedIds)) {
-            Kurikulum::where('prodi_id', $this->prodi_id)
-                ->whereIn('id', $this->selectedIds)
-                ->delete();
+            Kurikulum::whereIn('id', $this->selectedIds)->delete();
             $this->selectedIds = [];
             $this->selectAll = false;
             $this->confirmingBulkDeletion = false;
             session()->flash('message', 'Data kurikulum terpilih berhasil dihapus.');
         }
     }
-
-    protected array $validationAttributes = [
-        'prodi_id' => 'Program Studi',
-    ];
 
     protected function rules(): array
     {
@@ -104,57 +85,26 @@ class KurikulumManager extends Component
             'tahun' => 'required|integer|min:2000|max:2099',
             'is_aktif' => 'boolean',
             'deskripsi' => 'nullable|string',
-            'prodi_id' => 'required|exists:prodi,id',
         ];
     }
 
     public function mount(): void
     {
-        $user = Auth::user();
-        $this->isAdmin = (int) $user->level === 1;
-
-        $this->prodi = $user->profil->prodi ?? null;
-
-        $prodi = Prodi::findByNameFlexible($this->prodi);
-
-        $this->prodi_id = $prodi?->id;
+        $this->isAdmin = (int) Auth::user()->level === 1;
     }
 
     public function render(): \Illuminate\View\View
     {
-        $query = Kurikulum::with('prodi')->orderBy('tahun', 'desc');
-
-        if (! $this->isAdmin) {
-            // Dosen/Kaprodi: hanya kurikulum prodinya sendiri
-            $query->where('prodi_id', $this->prodi_id);
-        } elseif ($this->filterProdiId) {
-            // Admin dengan filter prodi tertentu
-            $query->where('prodi_id', $this->filterProdiId);
-        }
-        // else: admin tanpa filter → semua kurikulum
-
-        $this->kurikulums = $query->get();
+        $this->kurikulums = Kurikulum::orderBy('tahun', 'desc')->get();
 
         return view('livewire.kurikulum-manager', [
-            'allProdis' => $this->isAdmin ? Prodi::orderBy('nama_prodi')->get() : collect(),
+            'prodiName' => Prodi::currentName(),
         ])->layout('layouts.app');
     }
 
     public function showModal(): void
     {
         $this->resetInputFields();
-
-        // Bagi Kaprodi (level = 0), set otomatis prodi_id sesuai profile
-        // Bagi Admin (level = 1), default null untuk memilih di form
-        if (! $this->isAdmin) {
-            $user = Auth::user();
-            $this->prodi = $user->profil->prodi ?? null;
-            $prodi = Prodi::findByNameFlexible($this->prodi);
-            $this->prodi_id = $prodi?->id;
-        } else {
-            $this->prodi_id = null;
-        }
-
         $this->confirmingItemAddEdit = true;
     }
 
@@ -174,7 +124,6 @@ class KurikulumManager extends Component
         Kurikulum::updateOrCreate(
             ['id' => $this->selected_id],
             [
-                'prodi_id' => $this->prodi_id,
                 'nama_kurikulum' => $this->nama_kurikulum,
                 'tahun' => $this->tahun,
                 'is_aktif' => $this->is_aktif,
@@ -189,24 +138,19 @@ class KurikulumManager extends Component
 
     public function edit(int $id): void
     {
-        $item = $this->isAdmin
-            ? Kurikulum::findOrFail($id)
-            : Kurikulum::where('prodi_id', $this->prodi_id)->findOrFail($id);
+        $item = Kurikulum::findOrFail($id);
 
         $this->selected_id = $id;
         $this->nama_kurikulum = $item->nama_kurikulum;
         $this->tahun = $item->tahun;
         $this->is_aktif = $item->is_aktif;
         $this->deskripsi = $item->deskripsi;
-        $this->prodi_id = $item->prodi_id;
         $this->confirmingItemAddEdit = true;
     }
 
     public function toggleAktif(int $id): void
     {
-        $item = $this->isAdmin
-            ? Kurikulum::findOrFail($id)
-            : Kurikulum::where('prodi_id', $this->prodi_id)->findOrFail($id);
+        $item = Kurikulum::findOrFail($id);
 
         $item->update(['is_aktif' => ! $item->is_aktif]);
         session()->flash('message', 'Status kurikulum berhasil diubah.');
@@ -220,11 +164,7 @@ class KurikulumManager extends Component
 
     public function delete(): void
     {
-        $query = Kurikulum::where('id', $this->selected_id);
-        if (! $this->isAdmin) {
-            $query->where('prodi_id', $this->prodi_id);
-        }
-        $query->delete();
+        Kurikulum::where('id', $this->selected_id)->delete();
 
         $this->confirmingItemDeletion = false;
         session()->flash('message', 'Kurikulum berhasil dihapus.');

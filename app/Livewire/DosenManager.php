@@ -48,14 +48,20 @@ class DosenManager extends Component
 
     public $level;
 
-    public function updatingSearch()
+    public function mount(): void
+    {
+        $this->fakultas = Fakultas::currentName();
+        $this->prodi = Prodi::currentName();
+    }
+
+    public function updatingSearch(): void
     {
         $this->resetPage();
     }
 
-    public function updatedFakultas()
+    public function updatedFakultas(): void
     {
-        $this->prodi = '';
+        $this->prodi = Prodi::currentName();
     }
 
     public function checkJabatan()
@@ -121,6 +127,8 @@ class DosenManager extends Component
 
         $this->confirmingDosenAddition = false;
         $this->reset(['userId', 'name', 'email', 'password', 'nik', 'nidn', 'gelar_depan', 'gelar_belakang', 'prodi', 'fakultas', 'jabatan_fungsional', 'jabatan_struktural', 'level']);
+        $this->fakultas = Fakultas::currentName();
+        $this->prodi = Prodi::currentName();
         session()->flash('message', 'Data Berhasil Disimpan.');
     }
 
@@ -139,8 +147,8 @@ class DosenManager extends Component
         $this->nidn = $user->profil->nidn ?? '';
         $this->gelar_depan = $user->profil->gelar_depan ?? '';
         $this->gelar_belakang = $user->profil->gelar_belakang ?? '';
-        $this->fakultas = $user->profil->fakultas ?? '';
-        $this->prodi = $user->profil->prodi ?? '';
+        $this->fakultas = $user->profil->fakultas ?? Fakultas::currentName();
+        $this->prodi = $user->profil->prodi ?? Prodi::currentName();
         $this->jabatan_fungsional = $user->profil->jabatan_fungsional ?? '';
         $this->jabatan_struktural = $user->profil->jabatan_struktural ?? '';
 
@@ -186,13 +194,7 @@ class DosenManager extends Component
             });
         }
 
-        $filteredProdi = collect();
-        if ($this->fakultas) {
-            $f = Fakultas::where('nama_fakultas', $this->fakultas)->first();
-            if ($f) {
-                $filteredProdi = Prodi::where('fakultas_id', $f->id)->orderBy('nama_prodi', 'asc')->get();
-            }
-        }
+        $filteredProdi = Prodi::orderBy('nama_prodi', 'asc')->get();
 
         return view('livewire.dosen-manager', [
             'dosens' => $query->orderBy('name', 'asc')->paginate(10),

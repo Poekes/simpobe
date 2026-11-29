@@ -79,15 +79,7 @@ class UpdateProfileInformationForm extends BaseComponent
     public function render(): View
     {
         $listFakultas = Fakultas::orderBy('nama_fakultas', 'asc')->get();
-        $listProdi = collect();
-
-        $selectedFakultas = $this->state['fakultas'] ?? null;
-        if ($selectedFakultas) {
-            $f = Fakultas::where('nama_fakultas', $selectedFakultas)->first();
-            if ($f) {
-                $listProdi = Prodi::where('fakultas_id', $f->id)->orderBy('nama_prodi', 'asc')->get();
-            }
-        }
+        $listProdi = Prodi::orderBy('nama_prodi', 'asc')->get();
 
         return view('profile.update-profile-information-form', [
             'listFakultas' => $listFakultas,

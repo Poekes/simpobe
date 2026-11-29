@@ -36,7 +36,6 @@ class BahanKajianImportTest extends TestCase
 
         // 2. Setup Kurikulum
         $kurikulum = Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum 2026',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -144,7 +143,6 @@ class BahanKajianImportTest extends TestCase
         ]);
 
         $kurikulum = Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum D3 Kep',
             'tahun' => 2024,
             'is_aktif' => true,
@@ -224,7 +222,6 @@ class BahanKajianImportTest extends TestCase
         ]);
 
         $kurikulum = Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum 2026',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -283,7 +280,6 @@ class BahanKajianImportTest extends TestCase
         ]);
 
         $kurikulum = Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum 2026',
             'tahun' => 2026,
             'is_aktif' => true,

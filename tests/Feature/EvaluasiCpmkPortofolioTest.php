@@ -136,7 +136,6 @@ class EvaluasiCpmkPortofolioTest extends TestCase
         ]);
 
         $kurikulum = Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum Apoteker 2024',
             'tahun' => 2024,
             'is_aktif' => true,
@@ -289,7 +288,6 @@ class EvaluasiCpmkPortofolioTest extends TestCase
         ]);
 
         $kurikulum = Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum 2024',
             'tahun' => 2024,
             'is_aktif' => true,
@@ -374,7 +372,6 @@ class EvaluasiCpmkPortofolioTest extends TestCase
         ]);
 
         $kurikulum = Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum 2024',
             'tahun' => 2024,
             'is_aktif' => true,
@@ -477,7 +474,6 @@ class EvaluasiCpmkPortofolioTest extends TestCase
         ]);
 
         $kurikulum = Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum 2024',
             'tahun' => 2024,
             'is_aktif' => true,

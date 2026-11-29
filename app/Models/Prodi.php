@@ -91,4 +91,40 @@ class Prodi extends Model
 
         return null;
     }
+
+    /**
+     * Ambil data prodi aktif tunggal (S1 Informatika).
+     */
+    public static function current(): ?self
+    {
+        return static::with('fakultas')
+            ->where('nama_prodi', 'S1 Informatika')
+            ->orWhere('kode_prodi', 'INF-S1')
+            ->first()
+            ?? static::with('fakultas')->first();
+    }
+
+    /**
+     * Ambil nama prodi aktif tunggal.
+     */
+    public static function currentName(): string
+    {
+        return static::current()?->nama_prodi ?? 'S1 Informatika';
+    }
+
+    /**
+     * Ambil kode prodi aktif tunggal.
+     */
+    public static function currentKode(): string
+    {
+        return static::current()?->kode_prodi ?? 'INF-S1';
+    }
+
+    /**
+     * Ambil label jenjang program studi aktif tunggal.
+     */
+    public static function currentProgramLabel(): string
+    {
+        return static::current()?->program_label ?? 'Program Sarjana';
+    }
 }

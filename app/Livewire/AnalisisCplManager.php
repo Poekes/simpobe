@@ -58,8 +58,8 @@ class AnalisisCplManager extends Component
 
     public function mount()
     {
-        // 1. Ambil prodi user login
-        $prodiUser = Auth::user()->profil->prodi ?? null;
+        // 1. Ambil prodi user login atau fallback prodi tunggal S1 Informatika
+        $prodiUser = Auth::user()?->profil?->prodi ?: Prodi::currentName();
         $this->prodi_login = $prodiUser;
         $this->prodi = $this->prodi_login;
 
@@ -73,8 +73,9 @@ class AnalisisCplManager extends Component
             ->orderBy('angkatan', 'desc')
             ->pluck('angkatan');
 
-        // 3. Opsi Prodi dari Model Prodi (Hanya prodi login)
-        $this->options_prodi = Prodi::where('nama_prodi', $this->prodi_login)->pluck('nama_prodi');
+        // 3. Opsi Prodi dari Model Prodi (prodi tunggal)
+        $options = Prodi::where('nama_prodi', $this->prodi_login)->pluck('nama_prodi');
+        $this->options_prodi = $options->isNotEmpty() ? $options : collect([$this->prodi_login]);
 
         // 4. Opsi Kelas
         $this->loadKelasOptions();

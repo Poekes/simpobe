@@ -36,7 +36,6 @@ class RpsExcelAiTest extends TestCase
         ]);
 
         $kurikulum = Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum 2026',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -83,7 +82,6 @@ class RpsExcelAiTest extends TestCase
         ]);
 
         $kurikulum = Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum Default',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -149,7 +147,6 @@ class RpsExcelAiTest extends TestCase
         ]);
 
         $kurikulum = Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum 2026',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -189,7 +186,6 @@ class RpsExcelAiTest extends TestCase
         ]);
 
         $kurikulum = Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum 2026',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -266,7 +262,6 @@ class RpsExcelAiTest extends TestCase
         ]);
 
         $kurikulum = Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum 2026',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -326,7 +321,6 @@ class RpsExcelAiTest extends TestCase
         ]);
 
         $kurikulum = Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum 2026',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -382,7 +376,7 @@ class RpsExcelAiTest extends TestCase
         $user = User::factory()->create();
         $fakultas = Fakultas::create(['nama_fakultas' => 'FST', 'kode_fakultas' => 'FST']);
         $prodi = Prodi::create(['nama_prodi' => 'INF', 'kode_prodi' => 'INF', 'jenjang' => 'S1', 'fakultas_id' => $fakultas->id]);
-        $kurikulum = Kurikulum::create(['prodi_id' => $prodi->id, 'nama_kurikulum' => 'K2026', 'tahun' => 2026, 'is_aktif' => true]);
+        $kurikulum = Kurikulum::create(['nama_kurikulum' => 'K2026', 'tahun' => 2026, 'is_aktif' => true]);
         $mk = MataKuliah::create(['kode_mk' => 'INF106', 'nama_mk' => 'Jaringan Komputer', 'sks' => 3, 'smt' => 3, 'kurikulum_id' => $kurikulum->id, 'prodi' => 'Informatika']);
 
         $tempPath = sys_get_temp_dir().'/test_multi_tech_'.uniqid().'.xlsx';
@@ -424,11 +418,10 @@ class RpsExcelAiTest extends TestCase
         $user = User::factory()->create();
         $fakultas = Fakultas::create(['nama_fakultas' => 'FST', 'kode_fakultas' => 'FST']);
         $prodi = Prodi::create(['nama_prodi' => 'INF', 'kode_prodi' => 'INF', 'jenjang' => 'S1', 'fakultas_id' => $fakultas->id]);
-        $kurikulum = Kurikulum::create(['prodi_id' => $prodi->id, 'nama_kurikulum' => 'K2026', 'tahun' => 2026, 'is_aktif' => true]);
+        $kurikulum = Kurikulum::create(['nama_kurikulum' => 'K2026', 'tahun' => 2026, 'is_aktif' => true]);
 
         $rps = \App\Models\Rps::create([
             'kode_mk' => 'INF999',
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
             'koordinator_id' => $user->id,
             'deskripsi' => 'Deskripsi MK',

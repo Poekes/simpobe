@@ -3,7 +3,7 @@
         <label for="filter_kurikulum_id" class="text-sm font-semibold text-slate-700">Kurikulum OBE:</label>
         <select id="filter_kurikulum_id" wire:model.live="kurikulumId" class="text-sm border-gray-300 rounded-md shadow-sm focus:ring-slate-500 focus:border-slate-500 bg-white min-w-[200px]">
             @forelse($this->getKurikulumList() as $k)
-                <option value="{{ $k->id }}">{{ $k->nama_kurikulum }}@if($k->prodi) — {{ $k->prodi->nama_prodi }}@endif ({{ $k->tahun }}) {{$k->is_aktif ? '— Aktif' : ''}}</option>
+                <option value="{{ $k->id }}">{{ $k->nama_kurikulum }} ({{ $k->tahun }}) {{$k->is_aktif ? '— Aktif' : ''}}</option>
             @empty
                 <option value="">— Belum ada kurikulum —</option>
             @endforelse

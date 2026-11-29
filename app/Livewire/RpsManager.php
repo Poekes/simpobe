@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Models\Fakultas;
 use App\Models\Kurikulum;
 use App\Models\MataKuliah;
 use App\Models\Prodi;
@@ -65,8 +66,6 @@ class RpsManager extends Component
     public $pengampu_ids = [];
 
     public $prasyarat_kode_mk;
-
-    public $prodi_id;
 
     public $user_id;
 
@@ -224,7 +223,6 @@ class RpsManager extends Component
             $this->integrasi_penelitian = (bool) $rps->integrasi_penelitian;
             $this->integrasi_pkm = (bool) $rps->integrasi_pkm;
             $this->prasyarat_kode_mk = $rps->prasyarat_kode_mk;
-            $this->prodi_id = $rps->prodi_id;
             $this->tahun_ajaran = $rps->tahun_ajaran;
             $headerPengampu = $rps->pengampu->pluck('id')->toArray();
             $existingUserNames = User::whereIn('id', $headerPengampu)->pluck('name')->map(fn ($n) => strtolower(trim($n)))->toArray();
@@ -880,21 +878,12 @@ class RpsManager extends Component
         // Fetch all unique Sub-CPMKs for the selected course and active curriculum
         $subCpmks = $this->loadListSubCpmk()->values();
 
-        // Resolve the active kurikulum_id for the current user's prodi
-        $prodiName = Auth::user()->profil->prodi ?? null;
-        $kurikulumId = null;
-        if ($prodiName) {
-            $prodi = Prodi::where('nama_prodi', $prodiName)->orWhere('kode_prodi', $prodiName)->first();
-            if ($prodi) {
-                $kurikulum = Kurikulum::where('prodi_id', $prodi->id)
-                    ->where('is_aktif', true)
-                    ->first();
-                if (! $kurikulum) {
-                    $kurikulum = Kurikulum::where('prodi_id', $prodi->id)->orderBy('tahun', 'desc')->first();
-                }
-                $kurikulumId = $kurikulum?->id;
-            }
-        }
+        // Resolve the active kurikulum_id for S1 Informatika
+        $kurikulum = Kurikulum::where('is_aktif', true)
+            ->orderBy('tahun', 'desc')
+            ->first()
+            ?? Kurikulum::orderBy('tahun', 'desc')->first();
+        $kurikulumId = $kurikulum?->id;
 
         // Fetch all MetodePenilaian for the course and active curriculum
         $metodePenilaians = \App\Models\MetodePenilaian::where('kode_mk', $this->kode_mk)
@@ -2143,14 +2132,6 @@ class RpsManager extends Component
                 }
             }
 
-            // Find prodi ID from name or profile
-            if ($user && $user->profil && $user->profil->prodi) {
-                $prodi = Prodi::where('nama_prodi', $user->profil->prodi)->orWhere('kode_prodi', $user->profil->prodi)->first();
-                if ($prodi) {
-                    $this->prodi_id = $prodi->id;
-                }
-            }
-
             // Recalculate bobot for each plan based on active methods/techniques
             foreach ($this->weeklyPlans as &$plan) {
                 $rowTotal = 0;
@@ -2242,7 +2223,6 @@ class RpsManager extends Component
                         'integrasi_pkm' => $hasAnyPkm,
                         'prasyarat_kode_mk' => $this->prasyarat_kode_mk,
                         'user_id' => $this->user_id,
-                        'prodi_id' => $this->prodi_id,
                         'tahun_ajaran' => $this->tahun_ajaran,
                         'jadwal_settings' => $jadwalSettings,
                     ]);
@@ -2262,7 +2242,6 @@ class RpsManager extends Component
                         'integrasi_pkm' => $hasAnyPkm,
                         'prasyarat_kode_mk' => $this->prasyarat_kode_mk,
                         'user_id' => $this->user_id,
-                        'prodi_id' => $this->prodi_id,
                         'tahun_ajaran' => $this->tahun_ajaran,
                         'jadwal_settings' => $jadwalSettings,
                     ]);
@@ -2302,8 +2281,8 @@ class RpsManager extends Component
                             \App\Models\DosenProfil::create([
                                 'user_id' => $user->id,
                                 'nik' => 'DOSEN_'.$user->id.'_'.rand(100, 999),
-                                'prodi' => $rps->prodi?->nama_prodi ?? 'Dosen Manual',
-                                'fakultas' => $rps->prodi?->fakultas?->nama_fakultas ?? 'Fakultas',
+                                'prodi' => Prodi::currentName(),
+                                'fakultas' => Fakultas::currentName(),
                             ]);
                         }
                         $userIdsToSync[] = $user->id;
@@ -2682,14 +2661,7 @@ class RpsManager extends Component
 
     public function getMetodePenilaianLabels(): array
     {
-        $prodi = null;
-        if ($this->rpsId) {
-            $rps = Rps::with('prodi')->find($this->rpsId);
-            $prodi = $rps?->prodi?->nama_prodi;
-        }
-        if (! $prodi) {
-            $prodi = auth()->user()->profil->prodi ?? null;
-        }
+        $prodi = auth()->user()->profil->prodi ?? Prodi::currentName();
 
         if ($prodi === 'S1 Farmasi' || $prodi === 'Profesi Apoteker') {
             return [

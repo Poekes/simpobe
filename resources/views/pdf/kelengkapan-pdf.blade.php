@@ -70,7 +70,8 @@
     </div>
 
 @php
-    $rawProdiName = $rps->prodi?->nama_prodi ?? '';
+    $prodi = $prodi ?? \App\Models\Prodi::current();
+    $rawProdiName = $prodi?->nama_prodi ?? 'S1 Informatika';
     $displayProdiName = (preg_match('/D4\s+Keperawatan Anestesiologi/i', $rawProdiName))
         ? trim(preg_replace('/\bD4\s+/i', '', $rawProdiName))
         : $rawProdiName;
@@ -84,7 +85,7 @@
         <tr>
             <td class="label">Program Studi</td>
             <td class="colon">:</td>
-            <td>{{ $displayProdiName ?: ($rps->prodi?->nama_prodi ?? '-') }}</td>
+            <td>{{ $displayProdiName ?: ($prodi?->nama_prodi ?? '-') }}</td>
         </tr>
         <tr>
             <td class="label">Tahun Ajaran</td>

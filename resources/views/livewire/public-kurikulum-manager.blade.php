@@ -48,11 +48,9 @@
                 <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-4 min-w-[340px]">
                     <div class="flex-1">
                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Program Studi</label>
-                        <select wire:model.live="prodiId" class="w-full text-sm font-semibold text-slate-800 bg-slate-50 border-slate-200 rounded-xl focus:ring-indigo-500 focus:border-indigo-500">
-                            @foreach($prodis as $p)
-                                <option value="{{ $p->id }}">{{ $p->nama_prodi }} ({{ $p->jenjang ?? 'S1' }})</option>
-                            @endforeach
-                        </select>
+                        <div class="w-full text-sm font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                            {{ $selectedProdi?->nama_prodi ?? 'S1 Informatika' }} ({{ $selectedProdi?->jenjang ?? 'S1' }})
+                        </div>
                     </div>
 
                     <div class="flex-1">
@@ -99,7 +97,7 @@
                         <span class="text-xs px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold border border-indigo-100">{{ $data->count() }} Record</span>
                     </h2>
                     <p class="text-xs text-slate-500 mt-0.5">
-                        Menampilkan data untuk {{ $selectedProdi?->nama_prodi ?? 'Prodi' }}
+                        Menampilkan data untuk {{ $selectedProdi?->nama_prodi ?? 'S1 Informatika' }}
                     </p>
                 </div>
 

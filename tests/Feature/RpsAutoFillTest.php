@@ -53,7 +53,6 @@ class RpsAutoFillTest extends TestCase
         ]);
 
         $kurikulum = Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum 2026',
             'tahun' => 2026,
             'is_aktif' => true,

@@ -167,21 +167,19 @@
                                     <div class="grid grid-cols-2 gap-4">
                                         <div>
                                             <x-label value="Fakultas" class="text-slate-700 font-semibold text-xs" />
-                                            <select name="fakultas" class="block mt-1.5 w-full bg-slate-55/60 border-slate-200 text-slate-700 focus:bg-white focus:border-indigo-500 focus:ring-indigo-550 rounded-lg text-xs shadow-sm" required>
-                                                <option value="">-- Pilih --</option>
-                                                @foreach(App\Models\Fakultas::all() as $f)
-                                                    <option value="{{ $f->nama_fakultas }}">{{ $f->nama_fakultas }}</option>
-                                                @endforeach
-                                            </select>
+                                            @php $singleFakultasName = App\Models\Fakultas::currentName(); @endphp
+                                            <input type="hidden" name="fakultas" value="{{ $singleFakultasName }}" />
+                                            <div class="block mt-1.5 w-full px-3 py-2 bg-slate-100 border border-slate-200 text-slate-700 rounded-lg text-xs font-medium">
+                                                {{ $singleFakultasName }}
+                                            </div>
                                         </div>
                                         <div>
                                             <x-label value="Program Studi" class="text-slate-700 font-semibold text-xs" />
-                                            <select name="prodi" class="block mt-1.5 w-full bg-slate-55/60 border-slate-200 text-slate-700 focus:bg-white focus:border-indigo-500 focus:ring-indigo-550 rounded-lg text-xs shadow-sm" required>
-                                                <option value="">-- Pilih --</option>
-                                                @foreach(App\Models\Prodi::all() as $p)
-                                                    <option value="{{ $p->nama_prodi }}">{{ $p->nama_prodi }}</option>
-                                                @endforeach
-                                            </select>
+                                            @php $singleProdiName = App\Models\Prodi::currentName(); @endphp
+                                            <input type="hidden" name="prodi" value="{{ $singleProdiName }}" />
+                                            <div class="block mt-1.5 w-full px-3 py-2 bg-slate-100 border border-slate-200 text-slate-700 rounded-lg text-xs font-medium">
+                                                {{ $singleProdiName }}
+                                            </div>
                                         </div>
                                     </div>
 

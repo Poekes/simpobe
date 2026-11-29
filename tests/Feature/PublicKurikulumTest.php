@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Livewire\PublicKurikulumManager;
+use App\Models\Cpl;
 use App\Models\Fakultas;
 use App\Models\Kurikulum;
 use App\Models\Prodi;
@@ -25,99 +26,84 @@ class PublicKurikulumTest extends TestCase
     public function test_public_kurikulum_livewire_component_renders_correctly(): void
     {
         $fakultas = Fakultas::create([
-            'nama_fakultas' => 'Fakultas Ilmu Kesehatan',
-            'kode_fakultas' => 'FIKES',
+            'nama_fakultas' => 'Sains dan Teknologi',
+            'kode_fakultas' => 'FST',
         ]);
 
-        $prodi = Prodi::create([
+        Prodi::create([
             'fakultas_id' => $fakultas->id,
-            'nama_prodi' => 'Informatika Test',
-            'kode_prodi' => 'INF-TEST',
+            'nama_prodi' => 'S1 Informatika',
+            'kode_prodi' => 'INF-S1',
             'jenjang' => 'S1',
         ]);
 
         $kurikulum = Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'tahun' => 2026,
-            'nama_kurikulum' => 'Kurikulum OBE 2026 Test',
+            'nama_kurikulum' => 'Kurikulum OBE - S1 Informatika',
             'is_aktif' => true,
             'deskripsi' => 'Deskripsi Test',
         ]);
 
         Livewire::test(PublicKurikulumManager::class)
-            ->set('prodiId', $prodi->id)
-            ->assertSet('prodiId', $prodi->id)
             ->assertSet('kurikulumId', $kurikulum->id)
             ->assertSet('activeTab', 'pl')
+            ->assertSee('S1 Informatika')
             ->call('switchTab', 'cpl')
             ->assertSet('activeTab', 'cpl')
             ->call('switchTab', 'mata-kuliah')
             ->assertSet('activeTab', 'mata-kuliah');
     }
 
-    public function test_public_kurikulum_scopes_data_strictly_by_prodi_and_kurikulum(): void
+    public function test_public_kurikulum_scopes_data_strictly_by_kurikulum(): void
     {
         $fakultas = Fakultas::create([
-            'nama_fakultas' => 'Fakultas Kesehatan',
-            'kode_fakultas' => 'FKES',
+            'nama_fakultas' => 'Sains dan Teknologi',
+            'kode_fakultas' => 'FST',
         ]);
 
-        $prodiA = Prodi::create([
+        Prodi::create([
             'fakultas_id' => $fakultas->id,
-            'nama_prodi' => 'Prodi Alpha',
-            'kode_prodi' => 'ALPHA',
-            'jenjang' => 'S1',
-        ]);
-
-        $prodiB = Prodi::create([
-            'fakultas_id' => $fakultas->id,
-            'nama_prodi' => 'Prodi Beta',
-            'kode_prodi' => 'BETA',
+            'nama_prodi' => 'S1 Informatika',
+            'kode_prodi' => 'INF-S1',
             'jenjang' => 'S1',
         ]);
 
         $kurikulumA = Kurikulum::create([
-            'prodi_id' => $prodiA->id,
-            'tahun' => 2026,
-            'nama_kurikulum' => 'Kurikulum Alpha',
-            'is_aktif' => true,
+            'tahun' => 2023,
+            'nama_kurikulum' => 'Kurikulum OBE 2023',
+            'is_aktif' => false,
         ]);
 
         $kurikulumB = Kurikulum::create([
-            'prodi_id' => $prodiB->id,
             'tahun' => 2026,
-            'nama_kurikulum' => 'Kurikulum Beta',
+            'nama_kurikulum' => 'Kurikulum OBE 2026',
             'is_aktif' => true,
         ]);
 
-        // CPL for Alpha
-        \App\Models\Cpl::create([
+        Cpl::create([
             'kurikulum_id' => $kurikulumA->id,
-            'prodi' => 'Prodi Alpha',
+            'prodi' => 'S1 Informatika',
             'kode_cpl' => 'CPL01',
-            'deskripsi_cpl' => 'Deskripsi CPL Alpha',
+            'deskripsi_cpl' => 'Deskripsi CPL Kurikulum 2023',
         ]);
 
-        // CPL for Beta with same kode_cpl CPL01
-        \App\Models\Cpl::create([
+        Cpl::create([
             'kurikulum_id' => $kurikulumB->id,
-            'prodi' => 'Prodi Beta',
+            'prodi' => 'S1 Informatika',
             'kode_cpl' => 'CPL01',
-            'deskripsi_cpl' => 'Deskripsi CPL Beta',
+            'deskripsi_cpl' => 'Deskripsi CPL Kurikulum 2026',
         ]);
 
-        // When viewing Alpha, must ONLY see Alpha CPL
         Livewire::test(PublicKurikulumManager::class)
-            ->set('prodiId', $prodiA->id)
+            ->set('kurikulumId', $kurikulumA->id)
             ->call('switchTab', 'cpl')
-            ->assertSee('Deskripsi CPL Alpha')
-            ->assertDontSee('Deskripsi CPL Beta');
+            ->assertSee('Deskripsi CPL Kurikulum 2023')
+            ->assertDontSee('Deskripsi CPL Kurikulum 2026');
 
-        // When viewing Beta, must ONLY see Beta CPL
         Livewire::test(PublicKurikulumManager::class)
-            ->set('prodiId', $prodiB->id)
+            ->set('kurikulumId', $kurikulumB->id)
             ->call('switchTab', 'cpl')
-            ->assertSee('Deskripsi CPL Beta')
-            ->assertDontSee('Deskripsi CPL Alpha');
+            ->assertSee('Deskripsi CPL Kurikulum 2026')
+            ->assertDontSee('Deskripsi CPL Kurikulum 2023');
     }
 }

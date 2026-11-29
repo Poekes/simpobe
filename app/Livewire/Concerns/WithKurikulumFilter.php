@@ -16,28 +16,9 @@ trait WithKurikulumFilter
 
     public bool $confirmingBulkDeletion = false;
 
-    public function getProdiId(): ?int
-    {
-        $prodiName = Auth::user()->profil->prodi ?? null;
-        if (! $prodiName || $prodiName === 'Kosong') {
-            return Prodi::first()?->id;
-        }
-
-        $prodi = Prodi::findByNameFlexible($prodiName);
-
-        return $prodi?->id ?? Prodi::first()?->id;
-    }
-
     public function getKurikulumList()
     {
-        $prodiId = $this->getProdiId();
-        if (! $prodiId) {
-            return Kurikulum::with('prodi')->orderBy('tahun', 'desc')->get();
-        }
-
-        return Kurikulum::with('prodi')->where('prodi_id', $prodiId)
-            ->orderBy('tahun', 'desc')
-            ->get();
+        return Kurikulum::orderBy('tahun', 'desc')->get();
     }
 
     public function initKurikulumFilter(): void

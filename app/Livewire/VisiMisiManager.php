@@ -25,8 +25,6 @@ class VisiMisiManager extends Component
 
     public $fakultas_id;
 
-    public $prodi_id;
-
     public $visi;
 
     public $misi;
@@ -38,36 +36,34 @@ class VisiMisiManager extends Component
     protected $rules = [
         'tipe' => 'required|in:Universitas,Fakultas,Prodi',
         'fakultas_id' => 'required_if:tipe,Fakultas,Prodi',
-        'prodi_id' => 'required_if:tipe,Prodi',
         'visi' => 'required',
         'misi' => 'required',
     ];
 
-    public function updatedTipe()
+    public function updatedTipe(): void
     {
         if ($this->tipe === 'Universitas') {
             $this->fakultas_id = null;
-            $this->prodi_id = null;
-        } elseif ($this->tipe === 'Fakultas') {
-            $this->prodi_id = null;
+        } elseif (! $this->fakultas_id) {
+            $this->fakultas_id = Fakultas::current()?->id;
         }
     }
 
-    public function saveVisiMisi()
+    public function saveVisiMisi(): void
     {
         $user = auth()->user();
         if ($user->level != 1) {
-            $prodiUser = $user->profil->prodi ?? null;
             $fakultasUser = $user->profil->fakultas ?? null;
-            $myFakultas = Fakultas::where('nama_fakultas', $fakultasUser)->first();
-            $myProdi = Prodi::where('nama_prodi', $prodiUser)->first();
+            $myFakultas = $fakultasUser
+                ? Fakultas::where('nama_fakultas', $fakultasUser)->first()
+                : null;
+            $myFakultas ??= Fakultas::current();
 
-            if ($this->tipe === 'Fakultas') {
+            if ($this->tipe === 'Fakultas' || $this->tipe === 'Prodi') {
                 $this->fakultas_id = $myFakultas?->id;
-            } elseif ($this->tipe === 'Prodi') {
-                $this->fakultas_id = $myFakultas?->id;
-                $this->prodi_id = $myProdi?->id;
             }
+        } elseif ($this->tipe !== 'Universitas' && ! $this->fakultas_id) {
+            $this->fakultas_id = Fakultas::current()?->id;
         }
 
         $this->validate();
@@ -75,7 +71,6 @@ class VisiMisiManager extends Component
         VisiMisi::updateOrCreate(['id' => $this->selectedId], [
             'tipe' => $this->tipe,
             'fakultas_id' => $this->tipe !== 'Universitas' ? $this->fakultas_id : null,
-            'prodi_id' => $this->tipe === 'Prodi' ? $this->prodi_id : null,
             'visi' => $this->visi,
             'misi' => $this->misi,
             'tujuan' => $this->tujuan,
@@ -83,22 +78,21 @@ class VisiMisiManager extends Component
         ]);
 
         $this->confirmingVisiMisiAddition = false;
-        $this->reset(['selectedId', 'tipe', 'fakultas_id', 'prodi_id', 'visi', 'misi', 'tujuan', 'sasaran']);
+        $this->reset(['selectedId', 'tipe', 'fakultas_id', 'visi', 'misi', 'tujuan', 'sasaran']);
         $this->dispatch('visi-misi-modal-opened');
     }
 
-    public function editVisiMisi(VisiMisi $vm)
+    public function editVisiMisi(VisiMisi $vm): void
     {
         $user = auth()->user();
         if ($user->level != 1) {
-            $prodiUser = $user->profil->prodi ?? null;
             $fakultasUser = $user->profil->fakultas ?? null;
-            $myFakultas = Fakultas::where('nama_fakultas', $fakultasUser)->first();
-            $myProdi = Prodi::where('nama_prodi', $prodiUser)->first();
+            $myFakultas = ($fakultasUser ? Fakultas::where('nama_fakultas', $fakultasUser)->first() : null)
+                ?? Fakultas::current();
 
             $isAllowed = ($vm->tipe === 'Universitas') ||
-                         ($vm->tipe === 'Fakultas' && $vm->fakultas_id == $myFakultas?->id) ||
-                         ($vm->tipe === 'Prodi' && $vm->prodi_id == $myProdi?->id);
+                         ($vm->tipe === 'Prodi') ||
+                         ($vm->tipe === 'Fakultas' && $vm->fakultas_id == $myFakultas?->id);
 
             if (! $isAllowed) {
                 session()->flash('error', 'Anda tidak memiliki akses untuk mengubah visi misi ini.');
@@ -110,7 +104,6 @@ class VisiMisiManager extends Component
         $this->selectedId = $vm->id;
         $this->tipe = $vm->tipe;
         $this->fakultas_id = $vm->fakultas_id;
-        $this->prodi_id = $vm->prodi_id;
         $this->visi = $vm->visi;
         $this->misi = $vm->misi;
         $this->tujuan = $vm->tujuan;
@@ -119,26 +112,25 @@ class VisiMisiManager extends Component
         $this->dispatch('visi-misi-modal-opened');
     }
 
-    public function confirmVisiMisiDeletion($id)
+    public function confirmVisiMisiDeletion($id): void
     {
         $this->selectedId = $id;
         $this->confirmingVisiMisiDeletion = true;
     }
 
-    public function deleteVisiMisi()
+    public function deleteVisiMisi(): void
     {
         $user = auth()->user();
         $vm = VisiMisi::findOrFail($this->selectedId);
 
         if ($user->level != 1) {
-            $prodiUser = $user->profil->prodi ?? null;
             $fakultasUser = $user->profil->fakultas ?? null;
-            $myFakultas = Fakultas::where('nama_fakultas', $fakultasUser)->first();
-            $myProdi = Prodi::where('nama_prodi', $prodiUser)->first();
+            $myFakultas = ($fakultasUser ? Fakultas::where('nama_fakultas', $fakultasUser)->first() : null)
+                ?? Fakultas::current();
 
             $isAllowed = ($vm->tipe === 'Universitas') ||
-                         ($vm->tipe === 'Fakultas' && $vm->fakultas_id == $myFakultas?->id) ||
-                         ($vm->tipe === 'Prodi' && $vm->prodi_id == $myProdi?->id);
+                         ($vm->tipe === 'Prodi') ||
+                         ($vm->tipe === 'Fakultas' && $vm->fakultas_id == $myFakultas?->id);
 
             if (! $isAllowed) {
                 session()->flash('error', 'Anda tidak memiliki akses untuk menghapus visi misi ini.');
@@ -154,60 +146,47 @@ class VisiMisiManager extends Component
         $this->reset(['selectedId']);
     }
 
-    public function render()
+    public function render(): \Illuminate\View\View
     {
         $user = auth()->user();
-        $query = VisiMisi::query()->with(['fakultas', 'prodi']);
+        $query = VisiMisi::query()->with(['fakultas']);
 
         if ($user->level != 1) {
-            $prodiUser = $user->profil->prodi ?? null;
             $fakultasUser = $user->profil->fakultas ?? null;
-            $myFakultas = Fakultas::where('nama_fakultas', $fakultasUser)->first();
-            $myProdi = Prodi::where('nama_prodi', $prodiUser)->first();
+            $myFakultas = ($fakultasUser ? Fakultas::where('nama_fakultas', $fakultasUser)->first() : null)
+                ?? Fakultas::current();
 
-            $query->where(function ($q) use ($myFakultas, $myProdi) {
+            $query->where(function ($q) use ($myFakultas): void {
                 $q->where('tipe', 'Universitas')
-                    ->orWhere(function ($q2) use ($myFakultas) {
+                    ->orWhere('tipe', 'Prodi')
+                    ->orWhere(function ($q2) use ($myFakultas): void {
                         $q2->where('tipe', 'Fakultas')
                             ->where('fakultas_id', $myFakultas?->id);
-                    })
-                    ->orWhere(function ($q3) use ($myProdi) {
-                        $q3->where('tipe', 'Prodi')
-                            ->where('prodi_id', $myProdi?->id);
                     });
             });
         }
 
         if ($this->search) {
-            $query->where(function ($q) {
+            $query->where(function ($q): void {
                 $q->where('visi', 'like', '%'.$this->search.'%')
                     ->orWhere('misi', 'like', '%'.$this->search.'%');
             });
         }
 
         $listFakultas = Fakultas::orderBy('nama_fakultas');
-        $listProdi = Prodi::orderBy('nama_prodi');
 
         if ($user->level != 1) {
-            $prodiUser = $user->profil->prodi ?? null;
             $fakultasUser = $user->profil->fakultas ?? null;
-            $myFakultas = Fakultas::where('nama_fakultas', $fakultasUser)->first();
-            $myProdi = Prodi::where('nama_prodi', $prodiUser)->first();
+            $myFakultas = ($fakultasUser ? Fakultas::where('nama_fakultas', $fakultasUser)->first() : null)
+                ?? Fakultas::current();
 
             $listFakultas->where('id', $myFakultas?->id ?? 0);
-            $listProdi->where('id', $myProdi?->id ?? 0);
-        } else {
-            if ($this->fakultas_id) {
-                $listProdi->where('fakultas_id', $this->fakultas_id);
-            } else {
-                $listProdi = collect();
-            }
         }
 
         return view('livewire.visi-misi-manager', [
             'visiMisis' => $query->latest()->paginate(10),
             'listFakultas' => $listFakultas->get(),
-            'listProdi' => $listProdi instanceof \Illuminate\Support\Collection ? $listProdi : $listProdi->get(),
+            'prodiName' => Prodi::currentName(),
         ])->layout('layouts.app');
     }
 }

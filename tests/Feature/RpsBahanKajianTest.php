@@ -44,7 +44,6 @@ class RpsBahanKajianTest extends TestCase
         ]);
 
         $kurikulum = Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum OBE D3 Keperawatan',
             'tahun' => 2024,
             'is_aktif' => true,

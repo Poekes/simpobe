@@ -40,7 +40,6 @@ class MataKuliahTest extends TestCase
         ]);
 
         $this->kurikulum = Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum Informatika 2026',
             'tahun' => 2026,
             'is_aktif' => true,

@@ -36,7 +36,6 @@ class RpsEditTest extends TestCase
 
         // Setup Kurikulum
         $kurikulum = \App\Models\Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum Default',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -62,7 +61,6 @@ class RpsEditTest extends TestCase
             'pustaka' => ['Buku A'],
             'prasyarat_kode_mk' => null,
             'user_id' => $user->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
 
@@ -112,7 +110,6 @@ class RpsEditTest extends TestCase
         ]);
 
         $kurikulum = \App\Models\Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum Default',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -136,7 +133,6 @@ class RpsEditTest extends TestCase
             'pustaka' => ['Buku A'],
             'prasyarat_kode_mk' => null,
             'user_id' => $owner->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
 
@@ -165,7 +161,6 @@ class RpsEditTest extends TestCase
         ]);
 
         $kurikulum = \App\Models\Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum Default',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -189,7 +184,6 @@ class RpsEditTest extends TestCase
             'pustaka' => ['Buku A'],
             'prasyarat_kode_mk' => null,
             'user_id' => $user->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
 
@@ -287,7 +281,6 @@ class RpsEditTest extends TestCase
         ]);
 
         $kurikulum = \App\Models\Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum Default',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -311,7 +304,6 @@ class RpsEditTest extends TestCase
             'pustaka' => ['Buku A'],
             'prasyarat_kode_mk' => null,
             'user_id' => $user->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
 
@@ -377,7 +369,6 @@ class RpsEditTest extends TestCase
             'fakultas_id' => $fakultas->id,
         ]);
         $kurikulum = \App\Models\Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum Default',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -396,7 +387,6 @@ class RpsEditTest extends TestCase
             'koordinator_id' => $user->id,
             'deskripsi' => 'RPS Description',
             'user_id' => $user->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
 
@@ -516,7 +506,6 @@ class RpsEditTest extends TestCase
         ]);
 
         $kurikulum = \App\Models\Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum Default',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -540,7 +529,6 @@ class RpsEditTest extends TestCase
             'pustaka' => ['Buku A'],
             'prasyarat_kode_mk' => null,
             'user_id' => $user->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
 
@@ -572,7 +560,6 @@ class RpsEditTest extends TestCase
         ]);
 
         $kurikulum = \App\Models\Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum Default',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -596,7 +583,6 @@ class RpsEditTest extends TestCase
             'pustaka' => ['Buku A'],
             'prasyarat_kode_mk' => null,
             'user_id' => $user->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
 
@@ -653,7 +639,6 @@ class RpsEditTest extends TestCase
         ]);
 
         $kurikulum = \App\Models\Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum Default',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -674,7 +659,6 @@ class RpsEditTest extends TestCase
             'bahan_kajian' => ['Bahan Jarkom'],
             'pustaka' => ['Buku Jarkom'],
             'user_id' => $user->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
 
@@ -724,7 +708,6 @@ class RpsEditTest extends TestCase
         ]);
 
         $kurikulum = \App\Models\Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum Default',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -745,7 +728,6 @@ class RpsEditTest extends TestCase
             'bahan_kajian' => ['Bahan Sisop'],
             'pustaka' => ['Buku Sisop'],
             'user_id' => $user->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
 
@@ -793,7 +775,7 @@ class RpsEditTest extends TestCase
         $user = User::factory()->create(['role' => 'Dosen']);
         $fakultas = \App\Models\Fakultas::create(['nama_fakultas' => 'FST', 'kode_fakultas' => 'FST']);
         $prodi = Prodi::create(['nama_prodi' => 'Informatika', 'kode_prodi' => 'INF', 'jenjang' => 'S1', 'fakultas_id' => $fakultas->id]);
-        $kurikulum = \App\Models\Kurikulum::create(['prodi_id' => $prodi->id, 'nama_kurikulum' => 'K2026', 'tahun' => 2026, 'is_aktif' => true]);
+        $kurikulum = \App\Models\Kurikulum::create(['nama_kurikulum' => 'K2026', 'tahun' => 2026, 'is_aktif' => true]);
         $mk = MataKuliah::create(['kode_mk' => 'MK999', 'nama_mk' => 'Mata Kuliah Manual', 'sks' => 3, 'smt' => 1, 'sks_teori' => 3, 'sks_praktik' => 0, 'kurikulum_id' => $kurikulum->id]);
 
         $rps = Rps::create([
@@ -803,7 +785,6 @@ class RpsEditTest extends TestCase
             'bahan_kajian' => ['Bahan 1'],
             'pustaka' => ['Pustaka 1'],
             'user_id' => $user->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
 
@@ -871,7 +852,6 @@ class RpsEditTest extends TestCase
             'kode_mk' => 'TI101',
             'koordinator_id' => $userProdiA->id,
             'deskripsi' => 'RPS TI',
-            'prodi_id' => $prodiA->id,
             'tahun_ajaran' => '2025/2026',
         ]);
 
@@ -920,7 +900,6 @@ class RpsEditTest extends TestCase
             'kode_mk' => 'TI102',
             'koordinator_id' => $kaprodiUser->id,
             'deskripsi' => 'RPS Kaprodi',
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
 
@@ -967,7 +946,6 @@ class RpsEditTest extends TestCase
             'fakultas_id' => $fakultas->id,
         ]);
         $kurikulum = \App\Models\Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum Kebidanan',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -983,7 +961,6 @@ class RpsEditTest extends TestCase
             'kode_mk' => $mk->kode_mk,
             'koordinator_id' => $user->id,
             'deskripsi' => 'Deskripsi RPS Kebidanan',
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
 
@@ -1016,7 +993,6 @@ class RpsEditTest extends TestCase
             'fakultas_id' => $fakultas->id,
         ]);
         $kurikulum = \App\Models\Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum Kebidanan',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -1032,7 +1008,6 @@ class RpsEditTest extends TestCase
             'kode_mk' => $mk->kode_mk,
             'koordinator_id' => $user->id,
             'deskripsi' => 'Deskripsi RPS Kebidanan 2',
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
 
@@ -1072,7 +1047,6 @@ class RpsEditTest extends TestCase
             'nama_kurikulum' => 'Kurikulum 2026',
             'tahun' => 2026,
             'is_aktif' => true,
-            'prodi_id' => $prodi->id,
         ]);
         $mk = MataKuliah::create([
             'kode_mk' => 'KBD201',
@@ -1212,14 +1186,12 @@ class RpsEditTest extends TestCase
             'nama_mk' => 'Mata Kuliah Pengampu Test',
             'sks' => 2,
             'smt' => 1,
-            'prodi_id' => $prodi->id,
         ]);
 
         $rps = Rps::create([
             'kode_mk' => $mk->kode_mk,
             'koordinator_id' => $user1->id,
             'user_id' => $user1->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
         $rps->pengampu()->attach([$user1->id, $user2->id]);
@@ -1287,14 +1259,12 @@ class RpsEditTest extends TestCase
             'nama_mk' => 'Mata Kuliah Manual Test',
             'sks' => 2,
             'smt' => 1,
-            'prodi_id' => $prodi->id,
         ]);
 
         $rps = Rps::create([
             'kode_mk' => $mk->kode_mk,
             'koordinator_id' => $user1->id,
             'user_id' => $user1->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
         $rps->pengampu()->attach([$user1->id]);
@@ -1352,14 +1322,12 @@ class RpsEditTest extends TestCase
             'nama_mk' => 'Mata Kuliah Row Pengampu Test',
             'sks' => 2,
             'smt' => 1,
-            'prodi_id' => $prodi->id,
         ]);
 
         $rps = Rps::create([
             'kode_mk' => $mk->kode_mk,
             'koordinator_id' => $user1->id,
             'user_id' => $user1->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
         $rps->pengampu()->attach([$user1->id]);
@@ -1425,14 +1393,12 @@ class RpsEditTest extends TestCase
             'nama_mk' => 'Mata Kuliah Reorder Test',
             'sks' => 2,
             'smt' => 1,
-            'prodi_id' => $prodi->id,
         ]);
 
         $rps = Rps::create([
             'kode_mk' => $mk->kode_mk,
             'koordinator_id' => $user1->id,
             'user_id' => $user1->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
 

@@ -11,46 +11,18 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        // 1. Ambil prodi dari user yang login menggunakan relasi profil()
-        // Kita gunakan optional() untuk mencegah error jika data dosen_profils kosong
-        $prodi = optional(Auth::user()->profil)->prodi;
+        // 1. Ambil prodi dari user yang login atau prodi tunggal aktif (S1 Informatika)
+        $prodi = optional(Auth::user()->profil)->prodi ?: \App\Models\Prodi::currentName();
 
-        // 2. Jika prodi tidak ditemukan, kita set default array kosong agar view tidak error
-        if (! $prodi) {
-            return view('dashboard', [
-                'total_mk' => 0,
-                'total_sks' => 0,
-                'profil_lulusan' => [],
-                'cpl_prodi' => [],
-                'error' => 'Data profil prodi tidak ditemukan.',
-            ]);
-        }
+        // 2. Ambil data kurikulum aktif
+        $activeKurikulum = \App\Models\Kurikulum::where('is_aktif', true)
+            ->orderBy('tahun', 'desc')
+            ->first()
+            ?? \App\Models\Kurikulum::orderBy('tahun', 'desc')->first();
 
-        // 3. Ambil data kurikulum aktif berdasarkan prodi user
-        $prodiObj = \App\Models\Prodi::where('nama_prodi', $prodi)
-            ->orWhere('kode_prodi', $prodi)
-            ->first();
+        $kurikulumId = $activeKurikulum?->id;
 
-        if (! $prodiObj && $prodi !== 'S1 Informatika') {
-            $prodiObj = \App\Models\Prodi::where('nama_prodi', 'S1 Informatika')
-                ->orWhere('kode_prodi', 'INF')
-                ->first();
-        }
-
-        $kurikulumId = null;
-        if ($prodiObj) {
-            $activeKurikulum = \App\Models\Kurikulum::where('prodi_id', $prodiObj->id)
-                ->where('is_aktif', true)
-                ->first();
-            if (! $activeKurikulum) {
-                $activeKurikulum = \App\Models\Kurikulum::where('prodi_id', $prodiObj->id)
-                    ->orderBy('tahun', 'desc')
-                    ->first();
-            }
-            $kurikulumId = $activeKurikulum?->id;
-        }
-
-        // 4. Ambil data Mata Kuliah berdasarkan prodi & kurikulum user
+        // 3. Ambil data Mata Kuliah berdasarkan prodi & kurikulum user
         $query_mk = MataKuliah::query();
         if ($kurikulumId) {
             $query_mk->where('kurikulum_id', $kurikulumId);

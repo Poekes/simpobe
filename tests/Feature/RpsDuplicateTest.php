@@ -39,7 +39,6 @@ class RpsDuplicateTest extends TestCase
 
         // Setup Kurikulum
         $kurikulum = \App\Models\Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum Default',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -65,7 +64,6 @@ class RpsDuplicateTest extends TestCase
             'pustaka' => ['Buku A', 'Buku B'],
             'prasyarat_kode_mk' => null,
             'user_id' => $user->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
 
@@ -116,7 +114,6 @@ class RpsDuplicateTest extends TestCase
             ->set('duplicateTahunAjaran', '2026/2027')
             ->set('duplicateKodeMk', $mk->kode_mk)
             ->set('duplicateKoordinatorId', $user->id)
-            ->set('duplicateProdiId', $prodi->id)
             ->call('saveDuplicate')
             ->assertHasNoErrors();
         $this->assertTrue(
@@ -137,7 +134,6 @@ class RpsDuplicateTest extends TestCase
         $this->assertEquals($rps->deskripsi, $duplicatedRps->deskripsi);
         $this->assertEquals($rps->bahan_kajian, $duplicatedRps->bahan_kajian);
         $this->assertEquals($rps->pustaka, $duplicatedRps->pustaka);
-        $this->assertEquals($prodi->id, $duplicatedRps->prodi_id);
         $this->assertEquals('2026/2027', $duplicatedRps->tahun_ajaran);
 
         // Verify pengampu

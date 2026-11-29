@@ -22,8 +22,6 @@ use Livewire\Component;
 
 class PublicKurikulumManager extends Component
 {
-    public ?int $prodiId = null;
-
     public ?int $kurikulumId = null;
 
     public string $activeTab = 'pl';
@@ -48,17 +46,7 @@ class PublicKurikulumManager extends Component
 
     public function mount(): void
     {
-        $firstProdi = Prodi::orderBy('nama_prodi')->first();
-        if ($firstProdi) {
-            $this->prodiId = $firstProdi->id;
-            $this->updateKurikulum();
-        }
-    }
-
-    public function updatedProdiId(): void
-    {
         $this->updateKurikulum();
-        $this->search = '';
     }
 
     public function updatedKurikulumId(): void
@@ -81,15 +69,7 @@ class PublicKurikulumManager extends Component
 
     private function updateKurikulum(): void
     {
-        if (! $this->prodiId) {
-            $this->kurikulumId = null;
-
-            return;
-        }
-
-        $list = Kurikulum::where('prodi_id', $this->prodiId)
-            ->orderBy('tahun', 'desc')
-            ->get();
+        $list = Kurikulum::orderBy('tahun', 'desc')->get();
 
         $aktif = $list->where('is_aktif', true)->first() ?? $list->first();
         $this->kurikulumId = $aktif?->id;
@@ -97,18 +77,12 @@ class PublicKurikulumManager extends Component
 
     public function render(): View
     {
-        $prodis = Prodi::orderBy('nama_prodi')->get();
-        $selectedProdi = $this->prodiId ? Prodi::find($this->prodiId) : null;
-        $prodiName = $selectedProdi?->nama_prodi;
-
-        $kurikulums = $this->prodiId
-            ? Kurikulum::where('prodi_id', $this->prodiId)->orderBy('tahun', 'desc')->get()
-            : collect();
+        $selectedProdi = Prodi::current();
+        $kurikulums = Kurikulum::orderBy('tahun', 'desc')->get();
 
         $data = $this->getTabData($selectedProdi);
 
         return view('livewire.public-kurikulum-manager', [
-            'prodis' => $prodis,
             'kurikulums' => $kurikulums,
             'selectedProdi' => $selectedProdi,
             'data' => $data,

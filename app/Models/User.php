@@ -131,22 +131,6 @@ class User extends Authenticatable
             return $this->isKaprodiOrSetara();
         }
 
-        $userProdiName = $this->profil?->prodi ?? $this->dosenProfil?->prodi;
-        if ($userProdiName && $rps->prodi) {
-            $userProdi = \App\Models\Prodi::where('nama_prodi', $userProdiName)
-                ->orWhere('kode_prodi', $userProdiName)
-                ->first();
-
-            if ($userProdi && $rps->prodi_id && (int) $userProdi->id !== (int) $rps->prodi_id) {
-                return false;
-            }
-
-            if (strtolower(trim($userProdiName)) !== strtolower(trim($rps->prodi->nama_prodi))
-                && strtolower(trim($userProdiName)) !== strtolower(trim($rps->prodi->kode_prodi ?? ''))) {
-                return false;
-            }
-        }
-
         if ($this->isKaprodiOrSetara()) {
             return true;
         }

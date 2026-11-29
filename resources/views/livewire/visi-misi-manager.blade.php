@@ -61,7 +61,7 @@
                             @elseif($vm->tipe === 'Fakultas')
                                 {{ $vm->fakultas->nama_fakultas ?? 'N/A' }}
                             @else
-                                {{ $vm->prodi->nama_prodi ?? 'N/A' }}
+                                {{ $prodiName }}
                             @endif
                         </div>
                         @if($vm->tipe === 'Prodi' && $vm->fakultas)
@@ -141,14 +141,10 @@
                         
                         @if($tipe === 'Prodi')
                         <div class="space-y-1.5">
-                            <x-label value="Pilih Program Studi" class="text-[10px] font-bold uppercase tracking-wider text-slate-500" />
-                            <select wire:model="prodi_id" class="w-full rounded-lg border-slate-200 focus:ring-indigo-500 focus:border-indigo-500 text-sm">
-                                <option value="">-- Pilih Prodi --</option>
-                                @foreach($listProdi as $p)
-                                    <option value="{{ $p->id }}">{{ $p->nama_prodi }}</option>
-                                @endforeach
-                            </select>
-                            <x-input-error for="prodi_id" />
+                            <x-label value="Program Studi" class="text-[10px] font-bold uppercase tracking-wider text-slate-500" />
+                            <div class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-700">
+                                {{ $prodiName }}
+                            </div>
                         </div>
                         @endif
                     </div>

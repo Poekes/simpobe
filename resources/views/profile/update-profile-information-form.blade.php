@@ -66,8 +66,8 @@
 
         <div class="col-span-6 sm:col-span-3">
             <x-label for="prodi" value="Program Studi" class="font-bold text-xs" />
-            <select id="prodi" wire:model="state.prodi" class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm mt-1 block w-full text-sm {{ empty($state['fakultas']) && auth()->user()->level != 1 ? 'bg-gray-100' : '' }}" {{ empty($state['fakultas']) && auth()->user()->level != 1 ? 'disabled' : '' }}>
-                <option value="">-- {{ empty($state['fakultas']) ? 'Pilih Fakultas Dulu' : 'Pilih Prodi' }} --</option>
+            <select id="prodi" wire:model="state.prodi" class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm mt-1 block w-full text-sm">
+                <option value="">-- Pilih Prodi --</option>
                 @if(auth()->user()->level == 1)
                     <option value="Kosong" class="font-semibold text-indigo-600">-- Program Studi Kosong (Tanpa Prodi) --</option>
                 @endif

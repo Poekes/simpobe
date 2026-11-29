@@ -7,14 +7,8 @@
     </div>
     
     <div class="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
-        <div class="relative w-full md:w-48">
-            <select wire:model.live="filterProdi" 
-                class="border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-sm w-full">
-                <option value="">Semua Prodi</option>
-                @foreach($list_prodi as $p)
-                    <option value="{{ $p->nama_prodi }}">{{ $p->nama_prodi }}</option>
-                @endforeach
-            </select>
+        <div class="px-3 py-2 bg-slate-100 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700">
+            {{ $filterProdi ?: \App\Models\Prodi::currentName() }}
         </div>
         
         <div class="relative w-full md:w-64">
@@ -176,10 +170,13 @@
                     <div>
                         <x-label for="prodi" value="Program Studi" />
                         <select id="prodi" wire:model.live="prodi" class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
-                            <option value="">-- Pilih Prodi --</option>
-                            @foreach($list_prodi as $p)
-                                <option value="{{ $p->nama_prodi }}">{{ $p->nama_prodi }}</option>
-                            @endforeach
+                            @if($list_prodi->isEmpty())
+                                <option value="{{ \App\Models\Prodi::currentName() }}">{{ \App\Models\Prodi::currentName() }}</option>
+                            @else
+                                @foreach($list_prodi as $p)
+                                    <option value="{{ $p->nama_prodi }}">{{ $p->nama_prodi }}</option>
+                                @endforeach
+                            @endif
                         </select>
                         <x-input-error for="prodi" class="mt-2" />
                     </div>

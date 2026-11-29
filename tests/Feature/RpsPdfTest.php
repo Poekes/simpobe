@@ -36,7 +36,6 @@ class RpsPdfTest extends TestCase
 
         // Setup Kurikulum
         $kurikulum = \App\Models\Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum Default',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -62,7 +61,6 @@ class RpsPdfTest extends TestCase
             'pustaka' => ['Buku A'],
             'prasyarat_kode_mk' => null,
             'user_id' => $user->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
 
@@ -109,7 +107,6 @@ class RpsPdfTest extends TestCase
         ]);
 
         $kurikulum = \App\Models\Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum Default',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -132,7 +129,6 @@ class RpsPdfTest extends TestCase
             'bahan_kajian' => ['Bahan 1'],
             'pustaka' => ['Buku A'],
             'user_id' => $user->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
 
@@ -149,7 +145,7 @@ class RpsPdfTest extends TestCase
         $user = User::factory()->create();
         $fakultas = Fakultas::create(['nama_fakultas' => 'FST', 'kode_fakultas' => 'FST']);
         $prodi = Prodi::create(['nama_prodi' => 'Informatika', 'kode_prodi' => 'INF', 'jenjang' => 'S1', 'fakultas_id' => $fakultas->id]);
-        $kurikulum = \App\Models\Kurikulum::create(['prodi_id' => $prodi->id, 'nama_kurikulum' => 'K2026', 'tahun' => 2026, 'is_aktif' => true]);
+        $kurikulum = \App\Models\Kurikulum::create(['nama_kurikulum' => 'K2026', 'tahun' => 2026, 'is_aktif' => true]);
         $mk = MataKuliah::create(['kode_mk' => 'MK102', 'nama_mk' => 'Pemrograman Web II', 'sks' => 3, 'smt' => 3, 'sks_teori' => 2, 'sks_praktik' => 1, 'kurikulum_id' => $kurikulum->id]);
 
         $rps = Rps::create([
@@ -159,7 +155,6 @@ class RpsPdfTest extends TestCase
             'bahan_kajian' => ['Bahan 1'],
             'pustaka' => ['Buku A'],
             'user_id' => $user->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
 
@@ -196,7 +191,8 @@ class RpsPdfTest extends TestCase
         ];
 
         $html = view('pdf.rps-pdf', [
-            'rps' => $rps->load(['mataKuliah', 'prodi', 'ujian', 'details']),
+            'rps' => $rps->load(['mataKuliah', 'ujian', 'details']),
+            'prodi' => $prodi,
             'siteSetting' => (object) ['university_logo' => null],
             'visiUniv' => null,
             'visiFakultas' => null,
@@ -233,7 +229,6 @@ class RpsPdfTest extends TestCase
             'fakultas_id' => $fakultas->id,
         ]);
         $kurikulum = \App\Models\Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum Default',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -259,7 +254,6 @@ class RpsPdfTest extends TestCase
                 'Modul Pengabdian [Hasil PkM]',
             ],
             'user_id' => $user->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
 
@@ -292,7 +286,8 @@ class RpsPdfTest extends TestCase
         ];
 
         $html = view('pdf.rps-pdf', [
-            'rps' => $rps->load(['mataKuliah', 'prodi', 'ujian', 'details']),
+            'rps' => $rps->load(['mataKuliah', 'ujian', 'details']),
+            'prodi' => $prodi,
             'siteSetting' => (object) ['university_logo' => null],
             'visiUniv' => null,
             'visiFakultas' => null,
@@ -320,7 +315,7 @@ class RpsPdfTest extends TestCase
         $user = User::factory()->create();
         $fakultas = Fakultas::create(['nama_fakultas' => 'FST', 'kode_fakultas' => 'FST2']);
         $prodi = Prodi::create(['nama_prodi' => 'Informatika', 'kode_prodi' => 'INF2', 'jenjang' => 'S1', 'fakultas_id' => $fakultas->id]);
-        $kurikulum = \App\Models\Kurikulum::create(['prodi_id' => $prodi->id, 'nama_kurikulum' => 'K2026', 'tahun' => 2026, 'is_aktif' => true]);
+        $kurikulum = \App\Models\Kurikulum::create(['nama_kurikulum' => 'K2026', 'tahun' => 2026, 'is_aktif' => true]);
         $mk = MataKuliah::create(['kode_mk' => 'MK109', 'nama_mk' => 'Kecerdasan Buatan', 'sks' => 3, 'smt' => 5, 'sks_teori' => 3, 'sks_praktik' => 0, 'kurikulum_id' => $kurikulum->id]);
 
         $rps = Rps::create([
@@ -330,7 +325,6 @@ class RpsPdfTest extends TestCase
             'bahan_kajian' => ['AI Basics'],
             'pustaka' => ['Buku AI'],
             'user_id' => $user->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
 
@@ -362,7 +356,8 @@ class RpsPdfTest extends TestCase
         ];
 
         $html = view('pdf.rps-pdf', [
-            'rps' => $rps->load(['mataKuliah', 'prodi', 'ujian', 'details']),
+            'rps' => $rps->load(['mataKuliah', 'ujian', 'details']),
+            'prodi' => $prodi,
             'siteSetting' => (object) ['university_logo' => null],
             'visiUniv' => null,
             'visiFakultas' => null,
@@ -418,7 +413,7 @@ class RpsPdfTest extends TestCase
             'pustaka' => true, 'dosen' => true, 'rancangan' => true, 'tugas' => true, 'ujian' => true,
         ];
         $html = view('pdf.rps-pdf', [
-            'rps' => $rps->load(['mataKuliah', 'prodi', 'details', 'pengampu']),
+            'rps' => $rps->load(['mataKuliah', 'details', 'pengampu']),
             'siteSetting' => (object) ['university_logo' => null],
             'visiUniv' => null,
             'visiFakultas' => null,
@@ -459,9 +454,9 @@ class RpsPdfTest extends TestCase
         $this->assertEquals('Program Sarjana', $s1Prodi->program_label);
 
         // Check PDF view rendering for D4
-        $kurikulum = \App\Models\Kurikulum::create(['prodi_id' => $d4Prodi->id, 'nama_kurikulum' => 'K2026', 'tahun' => 2026, 'is_aktif' => true]);
+        $kurikulum = \App\Models\Kurikulum::create(['nama_kurikulum' => 'K2026', 'tahun' => 2026, 'is_aktif' => true]);
         $mk = MataKuliah::create(['kode_mk' => 'MK-D4', 'nama_mk' => 'Asuhan Anestesi', 'sks' => 3, 'smt' => 1, 'kurikulum_id' => $kurikulum->id]);
-        $rps = Rps::create(['kode_mk' => $mk->kode_mk, 'koordinator_id' => $user->id, 'user_id' => $user->id, 'prodi_id' => $d4Prodi->id, 'tahun_ajaran' => '2025/2026']);
+        $rps = Rps::create(['kode_mk' => $mk->kode_mk, 'koordinator_id' => $user->id, 'user_id' => $user->id, 'tahun_ajaran' => '2025/2026']);
 
         $details = [
             'cover' => true, 'visiMisiUniv' => true, 'visiMisiFak' => true, 'visiMisiProdi' => true,
@@ -471,7 +466,8 @@ class RpsPdfTest extends TestCase
         ];
 
         $html = view('pdf.rps-pdf', [
-            'rps' => $rps->load(['mataKuliah', 'prodi']),
+            'rps' => $rps->load(['mataKuliah']),
+            'prodi' => $d4Prodi,
             'siteSetting' => null,
             'visiUniv' => null,
             'visiFakultas' => null,
@@ -495,10 +491,10 @@ class RpsPdfTest extends TestCase
         $user = User::factory()->create();
         $fakultas = Fakultas::create(['nama_fakultas' => 'Fakultas Kebidanan 2', 'kode_fakultas' => 'FKEB2']);
         $prodi = Prodi::create(['nama_prodi' => 'Kebidanan 2', 'kode_prodi' => 'KBD2', 'jenjang' => 'D3', 'fakultas_id' => $fakultas->id]);
-        $kurikulum = \App\Models\Kurikulum::create(['prodi_id' => $prodi->id, 'nama_kurikulum' => 'K2026', 'tahun' => 2026, 'is_aktif' => true]);
+        $kurikulum = \App\Models\Kurikulum::create(['nama_kurikulum' => 'K2026', 'tahun' => 2026, 'is_aktif' => true]);
 
         $mk = MataKuliah::create(['kode_mk' => 'OBSTETRI01', 'nama_mk' => 'Obstetri', 'sks' => 2, 'smt' => 2, 'kurikulum_id' => $kurikulum->id]);
-        $rps = Rps::create(['kode_mk' => $mk->kode_mk, 'koordinator_id' => $user->id, 'user_id' => $user->id, 'prodi_id' => $prodi->id, 'tahun_ajaran' => '2025/2026']);
+        $rps = Rps::create(['kode_mk' => $mk->kode_mk, 'koordinator_id' => $user->id, 'user_id' => $user->id, 'tahun_ajaran' => '2025/2026']);
 
         $cpl = \App\Models\Cpl::create(['kode_cpl' => 'CPL-SCL-01', 'deskripsi_cpl' => 'Mampu melakukan asuhan kebidanan', 'prodi' => 'Kebidanan 2']);
         $cpmk = \App\Models\Cpmk::create(['kode_cpmk' => 'CPMK-SCL-01', 'deskripsi_cpmk' => 'Memahami fisiologi kehamilan', 'prodi' => 'Kebidanan 2']);
@@ -575,7 +571,7 @@ class RpsPdfTest extends TestCase
             'pustaka' => false, 'dosen' => true, 'rancangan' => true, 'tugas' => false, 'ujian' => false,
         ];
         $html = view('pdf.rps-pdf', [
-            'rps' => $rps->load(['mataKuliah', 'prodi', 'details', 'pengampu']),
+            'rps' => $rps->load(['mataKuliah', 'details', 'pengampu']),
             'siteSetting' => (object) ['university_logo' => null],
             'visiUniv' => null,
             'visiFakultas' => null,
@@ -602,7 +598,7 @@ class RpsPdfTest extends TestCase
 
         $fakultas = Fakultas::create(['nama_fakultas' => 'FST', 'kode_fakultas' => 'FST_MULTI']);
         $prodi = Prodi::create(['nama_prodi' => 'Informatika', 'kode_prodi' => 'INF_MULTI', 'jenjang' => 'S1', 'fakultas_id' => $fakultas->id]);
-        $kurikulum = \App\Models\Kurikulum::create(['prodi_id' => $prodi->id, 'nama_kurikulum' => 'K2026', 'tahun' => 2026, 'is_aktif' => true]);
+        $kurikulum = \App\Models\Kurikulum::create(['nama_kurikulum' => 'K2026', 'tahun' => 2026, 'is_aktif' => true]);
         $mk = MataKuliah::create(['kode_mk' => 'MK999', 'nama_mk' => 'Sistem Terdistribusi', 'sks' => 3, 'smt' => 5, 'sks_teori' => 3, 'sks_praktik' => 0, 'kurikulum_id' => $kurikulum->id]);
 
         $rps = Rps::create([
@@ -612,7 +608,6 @@ class RpsPdfTest extends TestCase
             'bahan_kajian' => ['Materi 1'],
             'pustaka' => ['Pustaka 1'],
             'user_id' => $user1->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
 
@@ -655,7 +650,8 @@ class RpsPdfTest extends TestCase
         ];
 
         $html = view('pdf.rps-pdf', [
-            'rps' => $rps->load(['mataKuliah', 'prodi', 'ujian', 'details', 'pengampu']),
+            'rps' => $rps->load(['mataKuliah', 'ujian', 'details', 'pengampu']),
+            'prodi' => $prodi,
             'siteSetting' => (object) ['university_logo' => null],
             'visiUniv' => null,
             'visiFakultas' => null,
@@ -691,13 +687,11 @@ class RpsPdfTest extends TestCase
             'sks_praktik' => 1,
             'smt' => 1,
             'prodi' => 'D4 Keperawatan Anestesiologi',
-            'prodi_id' => $prodi->id,
         ]);
 
         $user = User::factory()->create(['name' => 'Dosen Anestesi']);
         $rps = Rps::create([
             'mata_kuliah_id' => $mk->id,
-            'prodi_id' => $prodi->id,
             'user_id' => $user->id,
             'koordinator_id' => $user->id,
             'kode_mk' => 'ANE101',
@@ -713,7 +707,8 @@ class RpsPdfTest extends TestCase
         ];
 
         $html = view('pdf.rps-pdf', [
-            'rps' => $rps->load(['mataKuliah', 'prodi', 'ujian', 'details', 'pengampu']),
+            'rps' => $rps->load(['mataKuliah', 'ujian', 'details', 'pengampu']),
+            'prodi' => $prodi,
             'siteSetting' => (object) ['university_logo' => null],
             'visiUniv' => null,
             'visiFakultas' => null,
@@ -736,14 +731,13 @@ class RpsPdfTest extends TestCase
         $user = User::factory()->create();
         $fakultas = Fakultas::create(['nama_fakultas' => 'FST', 'kode_fakultas' => 'FST_MBZ']);
         $prodi = Prodi::create(['nama_prodi' => 'Informatika', 'kode_prodi' => 'INF_MBZ', 'jenjang' => 'S1', 'fakultas_id' => $fakultas->id]);
-        $kurikulum = \App\Models\Kurikulum::create(['prodi_id' => $prodi->id, 'nama_kurikulum' => 'K2026', 'tahun' => 2026, 'is_aktif' => true]);
+        $kurikulum = \App\Models\Kurikulum::create(['nama_kurikulum' => 'K2026', 'tahun' => 2026, 'is_aktif' => true]);
         $mk = MataKuliah::create(['kode_mk' => 'MK_MBZ17', 'nama_mk' => 'Pemrograman Lanjut', 'sks' => 3, 'smt' => 3, 'kurikulum_id' => $kurikulum->id]);
 
         $rps = Rps::create([
             'kode_mk' => $mk->kode_mk,
             'koordinator_id' => $user->id,
             'user_id' => $user->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
 

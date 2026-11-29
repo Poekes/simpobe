@@ -15,7 +15,6 @@ class VisiMisi extends Model
     protected $fillable = [
         'tipe',
         'fakultas_id',
-        'prodi_id',
         'visi',
         'misi',
         'tujuan',
@@ -25,10 +24,5 @@ class VisiMisi extends Model
     public function fakultas(): BelongsTo
     {
         return $this->belongsTo(Fakultas::class, 'fakultas_id');
-    }
-
-    public function prodi(): BelongsTo
-    {
-        return $this->belongsTo(Prodi::class, 'prodi_id');
     }
 }

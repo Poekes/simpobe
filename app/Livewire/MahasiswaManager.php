@@ -169,9 +169,7 @@ class MahasiswaManager extends Component
     public function confirmMahasiswaAddition()
     {
         $this->reset(['nim', 'nama', 'angkatan', 'prodi', 'kelas', 'mahasiswaId']);
-        if (! empty($this->filterProdi)) {
-            $this->prodi = $this->filterProdi;
-        }
+        $this->prodi = ! empty($this->filterProdi) ? $this->filterProdi : Prodi::currentName();
         $this->confirmingMahasiswaAddition = true;
     }
 
@@ -264,7 +262,7 @@ class MahasiswaManager extends Component
                             [
                                 'nama' => $nama,
                                 'angkatan' => $angkatan,
-                                'prodi' => $prodi,
+                                'prodi' => $prodi ?: Prodi::currentName(),
                                 'kelas' => $kelas, // Simpan kelas dari Excel
                             ]
                         );

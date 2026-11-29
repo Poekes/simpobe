@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Models\DosenProfil;
+use App\Models\Kurikulum;
 use App\Models\MataKuliah;
 use App\Models\SubCpmk;
 use App\Models\User;
@@ -12,53 +14,85 @@ class DummyRpsSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Buat Dosen
-        $dosen1 = User::updateOrCreate(
-            ['email' => 'imam@example.com'],
+        $kurikulum = Kurikulum::firstOrCreate(
+            ['nama_kurikulum' => 'Kurikulum OBE - S1 Informatika'],
             [
-                'name' => 'Imam Ahmad Ashari',
+                'tahun' => 2023,
+                'is_aktif' => true,
+                'deskripsi' => 'Kurikulum Outcome-Based Education (OBE) untuk Program Studi S1 Informatika',
+            ]
+        );
+
+        $dosen1 = User::updateOrCreate(
+            ['email' => 'budi.santoso@simpobe.ac.id'],
+            [
+                'name' => 'Budi Santoso',
                 'password' => Hash::make('password'),
-                'role' => 'Dosen',
-                'level' => 2,
+                'role' => 'Kaprodi',
+                'level' => 1,
+            ]
+        );
+
+        DosenProfil::updateOrCreate(
+            ['user_id' => $dosen1->id],
+            [
+                'nik' => '110101001',
+                'nidn' => '0601018501',
+                'gelar_depan' => 'Dr.',
+                'gelar_belakang' => 'M.Kom.',
+                'prodi' => 'S1 Informatika',
+                'fakultas' => 'Sains dan Teknologi',
+                'jabatan_fungsional' => 'Lektor Kepala',
+                'jabatan_struktural' => 'Kaprodi',
             ]
         );
 
         $dosen2 = User::updateOrCreate(
-            ['email' => 'retno@example.com'],
+            ['email' => 'andi.wijaya@simpobe.ac.id'],
             [
-                'name' => 'Retno Agus Setiawan',
+                'name' => 'Andi Wijaya',
                 'password' => Hash::make('password'),
-                'role' => 'Dosen',
-                'level' => 2,
+                'role' => 'dosen',
+                'level' => 0,
             ]
         );
 
-        // 2. Buat Mata Kuliah
-        $mk = MataKuliah::updateOrCreate(
+        DosenProfil::updateOrCreate(
+            ['user_id' => $dosen2->id],
+            [
+                'nik' => '110101003',
+                'nidn' => '0603039003',
+                'gelar_belakang' => 'S.T., M.Kom.',
+                'prodi' => 'S1 Informatika',
+                'fakultas' => 'Sains dan Teknologi',
+                'jabatan_fungsional' => 'Asisten Ahli',
+            ]
+        );
+
+        MataKuliah::updateOrCreate(
             ['kode_mk' => 'IK2201'],
             [
+                'kurikulum_id' => $kurikulum->id,
                 'nama_mk' => 'Pemrograman berbasis Web',
                 'sks' => 3,
                 'smt' => 4,
                 'sks_teori' => 2,
                 'sks_praktik' => 1,
-                'prodi' => 'Informatika',
+                'prodi' => 'S1 Informatika',
             ]
         );
 
-        // 3. Buat Sub-CPMK Dummy
         for ($i = 1; $i <= 4; $i++) {
             SubCpmk::updateOrCreate(
                 ['kode_sub_cpmk' => 'SUB-CPMK-'.$i],
                 [
-                    'uraian_sub_cpmk' => 'Mahasiswa mampu memahami konsep '.($i == 1 ? 'dasar web' : ($i == 2 ? 'HTML/CSS' : ($i == 3 ? 'Javascript' : 'Backend PHP'))),
-                    'prodi' => 'Informatika',
+                    'kurikulum_id' => $kurikulum->id,
+                    'uraian_sub_cpmk' => 'Mahasiswa mampu memahami konsep '.($i === 1 ? 'dasar web' : ($i === 2 ? 'HTML/CSS' : ($i === 3 ? 'Javascript' : 'Backend PHP'))),
+                    'prodi' => 'S1 Informatika',
                 ]
             );
         }
 
-        $this->command->info('Dummy data for IK2201 created successfully!');
-        $this->command->info('Coordinator: Imam Ahmad Ashari');
-        $this->command->info('Lecturers: Imam Ahmad Ashari, Retno Agus Setiawan');
+        $this->command->info('Dummy data S1 Informatika for IK2201 created successfully!');
     }
 }

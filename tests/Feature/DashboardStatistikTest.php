@@ -29,7 +29,6 @@ class DashboardStatistikTest extends TestCase
         ]);
 
         $kurikulum = Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'tahun' => 2026,
             'nama_kurikulum' => 'Kurikulum OBE Informatika 2026',
             'is_aktif' => true,

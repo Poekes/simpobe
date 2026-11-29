@@ -23,8 +23,8 @@
     {{-- Header --}}
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
         <div>
-            <h3 class="text-lg font-medium text-gray-900 uppercase">Manajemen Kurikulum</h3>
-            <p class="text-xs text-gray-500 mt-0.5">Kelola versi kurikulum OBE untuk program studi Anda.</p>
+            <h3 class="text-lg font-medium text-gray-900 uppercase">Manajemen Kurikulum — {{ $prodiName }}</h3>
+            <p class="text-xs text-gray-500 mt-0.5">Kelola versi kurikulum OBE untuk program studi {{ $prodiName }}.</p>
         </div>
         <div class="flex items-center gap-2">
             @if(Auth::user()->isKaprodiOrSetara() && count($selectedIds) > 0)
@@ -35,24 +35,6 @@
             @endif
         </div>
     </div>
-
-    {{-- Admin Prodi Filter --}}
-    @if($isAdmin)
-        <div class="mb-5 flex items-center gap-3">
-            <label class="text-sm font-medium text-gray-700">Filter Prodi:</label>
-            <select wire:model.live="filterProdiId"
-                class="text-sm border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
-                <option value="">— Semua Prodi —</option>
-                @foreach($allProdis as $p)
-                    <option value="{{ $p->id }}">{{ $p->nama_prodi }}</option>
-                @endforeach
-            </select>
-            @if($filterProdiId)
-                <button wire:click="$set('filterProdiId', null)"
-                    class="text-xs text-gray-500 hover:text-gray-700 underline">Reset</button>
-            @endif
-        </div>
-    @endif
 
     {{-- Info Box --}}
     <div class="mb-5 p-4 bg-blue-50 border border-blue-200 rounded-lg text-xs text-blue-700 leading-relaxed">
@@ -72,9 +54,6 @@
                     @endif
                     <th class="p-3 border text-center w-10">No</th>
                     <th class="p-3 border">Nama Kurikulum</th>
-                    @if($isAdmin)
-                        <th class="p-3 border">Prodi</th>
-                    @endif
                     <th class="p-3 border w-20 text-center">Tahun</th>
                     <th class="p-3 border">Deskripsi</th>
                     <th class="p-3 border w-28 text-center">Status</th>
@@ -95,11 +74,6 @@
                         <td class="p-3 border font-semibold text-gray-800">
                             {{ $kurikulum->nama_kurikulum }}
                         </td>
-                        @if($isAdmin)
-                            <td class="p-3 border text-xs text-gray-600">
-                                {{ $kurikulum->prodi?->nama_prodi ?? '-' }}
-                            </td>
-                        @endif
                         <td class="p-3 border text-center text-gray-600 font-mono">{{ $kurikulum->tahun }}</td>
                         <td class="p-3 border text-gray-500 text-xs leading-relaxed">
                             {{ $kurikulum->deskripsi ?? '-' }}
@@ -145,7 +119,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="{{ Auth::user()->level == 1 ? 7 : (Auth::user()->isKaprodiOrSetara() ? 7 : 5) }}"
+                        <td colspan="{{ (Auth::user()->isKaprodiOrSetara() || Auth::user()->level == 1) ? 6 : 5 }}"
                             class="p-8 text-center text-gray-400 italic text-sm">
                             Belum ada kurikulum. Tambahkan kurikulum baru untuk memulai.
                         </td>
@@ -160,19 +134,6 @@
         <x-slot name="title">{{ $selected_id ? 'Edit Kurikulum' : 'Tambah Kurikulum Baru' }}</x-slot>
         <x-slot name="content">
             <div class="grid grid-cols-1 gap-4">
-                @if($isAdmin)
-                <div>
-                    <x-label for="prodi_id" value="Program Studi" class="font-bold text-xs" />
-                    <select id="prodi_id" wire:model.defer="prodi_id"
-                        class="mt-1 block w-full border-gray-300 focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 rounded-md shadow-sm text-sm">
-                        <option value="">— Pilih Program Studi —</option>
-                        @foreach(\App\Models\Prodi::orderBy('nama_prodi')->get() as $p)
-                            <option value="{{ $p->id }}">{{ $p->nama_prodi }}</option>
-                        @endforeach
-                    </select>
-                    <x-input-error for="prodi_id" class="mt-1" />
-                </div>
-                @endif
                 <div>
                     <x-label for="nama_kurikulum" value="Nama Kurikulum" />
                     <x-input id="nama_kurikulum" type="text" class="mt-1 block w-full"

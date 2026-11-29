@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Fakultas;
+use App\Models\Prodi;
 use App\Models\RelasiCapaian;
 use App\Models\Rps;
 use App\Models\SiteSetting;
@@ -40,7 +42,6 @@ class RpsPdfController extends Controller
         $rps = Rps::with([
             'mataKuliah',
             'koordinator.profil',
-            'prodi.fakultas',
             'pengampu.profil',
             'details',
             'details.pengampu.profil',
@@ -49,8 +50,9 @@ class RpsPdfController extends Controller
         ])->findOrFail($id);
 
         $kurikulumId = $rps->mataKuliah?->kurikulum_id;
-        $prodiName = $rps->prodi?->nama_prodi;
-        $prodiKode = $rps->prodi?->kode_prodi;
+        $prodi = Prodi::current();
+        $prodiName = $prodi?->nama_prodi ?? 'S1 Informatika';
+        $prodiKode = $prodi?->kode_prodi ?? 'INF-S1';
 
         $cplConstraint = function ($q) use ($kurikulumId, $prodiName, $prodiKode) {
             $q->when($kurikulumId, fn ($k) => $k->where('kurikulum_id', $kurikulumId))
@@ -95,15 +97,11 @@ class RpsPdfController extends Controller
         $siteSetting = SiteSetting::get();
 
         $visiUniv = VisiMisi::where('tipe', 'Universitas')->first();
-        $visiFakultas = null;
-        $visiProdi = null;
-
-        if ($rps->prodi) {
-            $visiProdi = VisiMisi::where('tipe', 'Prodi')->where('prodi_id', $rps->prodi_id)->first();
-            if ($rps->prodi->fakultas_id) {
-                $visiFakultas = VisiMisi::where('tipe', 'Fakultas')->where('fakultas_id', $rps->prodi->fakultas_id)->first();
-            }
-        }
+        $fakultasId = $prodi?->fakultas_id ?? Fakultas::current()?->id;
+        $visiFakultas = VisiMisi::where('tipe', 'Fakultas')
+            ->when($fakultasId, fn ($q) => $q->where('fakultas_id', $fakultasId))
+            ->first();
+        $visiProdi = VisiMisi::where('tipe', 'Prodi')->first();
 
         $relasiCapaian = RelasiCapaian::with([
             'cpl' => $cplConstraint,
@@ -161,22 +159,15 @@ class RpsPdfController extends Controller
             ->exists();
 
         // A.3 Visi & Misi Fak
-        $visiMisiFak = false;
-        if ($rps->prodi && $rps->prodi->fakultas_id) {
-            $visiMisiFak = VisiMisi::where('tipe', 'Fakultas')
-                ->where('fakultas_id', $rps->prodi->fakultas_id)
-                ->whereNotNull('visi')->where('visi', '!=', '')
-                ->exists();
-        }
+        $visiMisiFak = VisiMisi::where('tipe', 'Fakultas')
+            ->when($fakultasId, fn ($q) => $q->where('fakultas_id', $fakultasId))
+            ->whereNotNull('visi')->where('visi', '!=', '')
+            ->exists();
 
         // A.4 Visi & Misi Prodi
-        $visiMisiProdi = false;
-        if ($rps->prodi_id) {
-            $visiMisiProdi = VisiMisi::where('tipe', 'Prodi')
-                ->where('prodi_id', $rps->prodi_id)
-                ->whereNotNull('visi')->where('visi', '!=', '')
-                ->exists();
-        }
+        $visiMisiProdi = VisiMisi::where('tipe', 'Prodi')
+            ->whereNotNull('visi')->where('visi', '!=', '')
+            ->exists();
 
         // A.5 Identitas Mata Kuliah
         $identitasMk = false;
@@ -281,6 +272,7 @@ class RpsPdfController extends Controller
 
         return compact(
             'rps',
+            'prodi',
             'siteSetting',
             'visiUniv',
             'visiFakultas',
@@ -301,7 +293,6 @@ class RpsPdfController extends Controller
         $rps = Rps::with([
             'mataKuliah',
             'koordinator.profil',
-            'prodi.fakultas',
             'pengampu.profil',
             'details',
             'details.pengampu.profil',
@@ -310,8 +301,9 @@ class RpsPdfController extends Controller
         ])->findOrFail($id);
 
         $kurikulumId = $rps->mataKuliah?->kurikulum_id;
-        $prodiName = $rps->prodi?->nama_prodi;
-        $prodiKode = $rps->prodi?->kode_prodi;
+        $prodi = Prodi::current();
+        $prodiName = $prodi?->nama_prodi ?? 'S1 Informatika';
+        $prodiKode = $prodi?->kode_prodi ?? 'INF-S1';
 
         $cplConstraint = function ($q) use ($kurikulumId, $prodiName, $prodiKode) {
             $q->when($kurikulumId, fn ($k) => $k->where('kurikulum_id', $kurikulumId))
@@ -356,15 +348,11 @@ class RpsPdfController extends Controller
         $siteSetting = SiteSetting::get();
 
         $visiUniv = VisiMisi::where('tipe', 'Universitas')->first();
-        $visiFakultas = null;
-        $visiProdi = null;
-
-        if ($rps->prodi) {
-            $visiProdi = VisiMisi::where('tipe', 'Prodi')->where('prodi_id', $rps->prodi_id)->first();
-            if ($rps->prodi->fakultas_id) {
-                $visiFakultas = VisiMisi::where('tipe', 'Fakultas')->where('fakultas_id', $rps->prodi->fakultas_id)->first();
-            }
-        }
+        $fakultasId = $prodi?->fakultas_id ?? Fakultas::current()?->id;
+        $visiFakultas = VisiMisi::where('tipe', 'Fakultas')
+            ->when($fakultasId, fn ($q) => $q->where('fakultas_id', $fakultasId))
+            ->first();
+        $visiProdi = VisiMisi::where('tipe', 'Prodi')->first();
 
         $relasiCapaian = RelasiCapaian::with([
             'cpl' => $cplConstraint,
@@ -400,12 +388,11 @@ class RpsPdfController extends Controller
             ->get();
 
         $kaprodiUser = \App\Models\User::where('role', 'Kaprodi')
-            ->whereHas('profil', function ($query) use ($rps) {
-                if ($rps->prodi) {
-                    $query->where('prodi', $rps->prodi->nama_prodi)
-                        ->orWhere('prodi', $rps->prodi->kode_prodi);
-                }
-            })->first();
+            ->whereHas('profil', function ($query) use ($prodiName, $prodiKode) {
+                $query->where('prodi', $prodiName)
+                    ->orWhere('prodi', $prodiKode);
+            })->first()
+            ?? \App\Models\User::where('role', 'Kaprodi')->first();
 
         $kaprodiName = $kaprodiUser ? trim(($kaprodiUser->profil?->gelar_depan ? $kaprodiUser->profil->gelar_depan.' ' : '').$kaprodiUser->name.($kaprodiUser->profil?->gelar_belakang ? ', '.$kaprodiUser->profil->gelar_belakang : '')) : null;
         $kaprodiNidn = $kaprodiUser?->profil?->nidn;
@@ -420,20 +407,13 @@ class RpsPdfController extends Controller
         $visiMisiUniv = VisiMisi::where('tipe', 'Universitas')
             ->whereNotNull('visi')->where('visi', '!=', '')
             ->exists();
-        $visiMisiFak = false;
-        if ($rps->prodi && $rps->prodi->fakultas_id) {
-            $visiMisiFak = VisiMisi::where('tipe', 'Fakultas')
-                ->where('fakultas_id', $rps->prodi->fakultas_id)
-                ->whereNotNull('visi')->where('visi', '!=', '')
-                ->exists();
-        }
-        $visiMisiProdi = false;
-        if ($rps->prodi_id) {
-            $visiMisiProdi = VisiMisi::where('tipe', 'Prodi')
-                ->where('prodi_id', $rps->prodi_id)
-                ->whereNotNull('visi')->where('visi', '!=', '')
-                ->exists();
-        }
+        $visiMisiFak = VisiMisi::where('tipe', 'Fakultas')
+            ->when($fakultasId, fn ($q) => $q->where('fakultas_id', $fakultasId))
+            ->whereNotNull('visi')->where('visi', '!=', '')
+            ->exists();
+        $visiMisiProdi = VisiMisi::where('tipe', 'Prodi')
+            ->whereNotNull('visi')->where('visi', '!=', '')
+            ->exists();
         $identitasMk = false;
         if ($rps->mataKuliah) {
             $identitasMk = ! empty($rps->mataKuliah->kode_mk) && ! empty($rps->mataKuliah->nama_mk) && $rps->mataKuliah->sks > 0 && $rps->mataKuliah->smt > 0;
@@ -484,6 +464,7 @@ class RpsPdfController extends Controller
         // Render HTML view
         $html = view('pdf.rps-pdf', compact(
             'rps',
+            'prodi',
             'siteSetting',
             'visiUniv',
             'visiFakultas',
@@ -543,8 +524,9 @@ class RpsPdfController extends Controller
         ])->findOrFail($id);
 
         $kurikulumId = $rps->mataKuliah?->kurikulum_id;
-        $prodiName = $rps->prodi?->nama_prodi;
-        $prodiKode = $rps->prodi?->kode_prodi;
+        $prodi = Prodi::current();
+        $prodiName = $prodi?->nama_prodi ?? 'S1 Informatika';
+        $prodiKode = $prodi?->kode_prodi ?? 'INF-S1';
 
         $cplConstraint = function ($q) use ($kurikulumId, $prodiName, $prodiKode) {
             $q->when($kurikulumId, fn ($k) => $k->where('kurikulum_id', $kurikulumId))
@@ -738,7 +720,7 @@ class RpsPdfController extends Controller
             $startdate = mktime(8, 0, 0, 9, 1, $startYear);
             $enddate = mktime(17, 0, 0, 8, 31, $startYear + 1);
 
-            $prodiName = $rps->prodi ? $rps->prodi->nama_prodi : 'Program Studi';
+            $prodiName = $prodi ? $prodi->nama_prodi : 'S1 Informatika';
             $categoryName = 'Program Studi '.$prodiName.' - TA '.$tahunAjaran;
 
             // Construct general course outline for Section 0 (General information)
@@ -747,12 +729,11 @@ class RpsPdfController extends Controller
                 : '-';
 
             $kaprodiUser = \App\Models\User::where('role', 'Kaprodi')
-                ->whereHas('profil', function ($query) use ($rps) {
-                    if ($rps->prodi) {
-                        $query->where('prodi', $rps->prodi->nama_prodi)
-                            ->orWhere('prodi', $rps->prodi->kode_prodi);
-                    }
-                })->first();
+                ->whereHas('profil', function ($query) use ($prodiName, $prodiKode) {
+                    $query->where('prodi', $prodiName)
+                        ->orWhere('prodi', $prodiKode);
+                })->first()
+                ?? \App\Models\User::where('role', 'Kaprodi')->first();
 
             $kaprodiName = $kaprodiUser
                 ? trim(($kaprodiUser->profil?->gelar_depan ? $kaprodiUser->profil->gelar_depan.' ' : '').$kaprodiUser->name.($kaprodiUser->profil?->gelar_belakang ? ', '.$kaprodiUser->profil->gelar_belakang : ''))
@@ -764,7 +745,7 @@ class RpsPdfController extends Controller
                 $logoUrl = request()->getSchemeAndHttpHost().'/img/'.$siteSetting->university_logo;
             }
 
-            $fakultasName = $rps->prodi && $rps->prodi->fakultas ? $rps->prodi->fakultas->nama_fakultas : 'Fakultas';
+            $fakultasName = $prodi && $prodi->fakultas ? $prodi->fakultas->nama_fakultas : Fakultas::currentName();
             $tglPenyusunan = $rps->created_at ? $rps->created_at->translatedFormat('d M Y') : date('d M Y');
 
             // Render cover table matching layout in screenshot
@@ -778,7 +759,7 @@ class RpsPdfController extends Controller
             $summaryHtml .= '<td colspan="5" style="text-align: center; vertical-align: middle; padding: 10px; border: 1px solid #000;">';
             $summaryHtml .= '<h2 style="margin: 0 0 5px 0; font-size: 14pt; font-weight: bold;">UNIVERSITAS HARAPAN BANGSA</h2>';
             $summaryHtml .= '<h3 style="margin: 0 0 5px 0; font-size: 11pt; font-weight: bold; text-transform: uppercase;">'.htmlspecialchars($fakultasName).'</h3>';
-            $programLabel = $rps->prodi ? $rps->prodi->program_label : 'Program Sarjana';
+            $programLabel = $prodi ? $prodi->program_label : 'Program Sarjana';
             $summaryHtml .= '<h3 style="margin: 0 0 5px 0; font-size: 10pt; font-weight: bold; text-transform: uppercase;">PROGRAM STUDI '.htmlspecialchars($prodiName).' '.htmlspecialchars(strtoupper($programLabel)).'</h3>';
             $summaryHtml .= '<h4 style="margin: 0; font-size: 9pt; font-weight: bold;">TA. '.htmlspecialchars($tahunAjaran).'</h4>';
             $summaryHtml .= '</td>';
@@ -1827,29 +1808,28 @@ class RpsPdfController extends Controller
     {
         $rps = Rps::with([
             'mataKuliah',
-            'prodi',
             'details' => function ($q) {
                 $q->orderBy('minggu')->orderBy('pertemuan');
             },
         ])->findOrFail($id);
+
+        $prodi = Prodi::current();
+        $prodiName = $prodi?->nama_prodi ?? 'S1 Informatika';
+        $prodiKode = $prodi?->kode_prodi ?? 'INF-S1';
 
         $angkatan = $request->query('angkatan');
         $mahasiswaList = collect();
         if ($angkatan) {
             $mahasiswaList = \App\Models\Mahasiswa::query()
                 ->where('angkatan', $angkatan)
-                ->when($rps->prodi, function ($q) use ($rps) {
-                    $q->where(function ($sub) use ($rps) {
-                        $sub->where('prodi', $rps->prodi->nama_prodi)
-                            ->orWhere('prodi', $rps->prodi->kode_prodi)
-                            ->orWhere('prodi', 'like', '%'.$rps->prodi->nama_prodi.'%');
-                    });
+                ->where(function ($sub) use ($prodiName, $prodiKode) {
+                    $sub->where('prodi', $prodiName)
+                        ->orWhere('prodi', $prodiKode)
+                        ->orWhere('prodi', 'like', '%'.$prodiName.'%');
                 })
                 ->orderBy('nim')
                 ->get();
         }
-
-        $prodiName = $rps->prodi->nama_prodi ?? 'S1 Informatika';
         if ($mahasiswaList->isEmpty()) {
             $records = [
                 (object) [
@@ -2191,11 +2171,14 @@ class RpsPdfController extends Controller
         $rps = Rps::with([
             'mataKuliah',
             'koordinator.profil',
-            'prodi.fakultas',
             'pengampu.profil',
         ])->findOrFail($id);
 
         $kurikulumId = $rps->mataKuliah?->kurikulum_id;
+        $prodi = Prodi::current();
+        $fakultasId = $prodi?->fakultas_id ?? Fakultas::current()?->id;
+        $prodiName = $prodi?->nama_prodi ?? 'S1 Informatika';
+        $prodiKode = $prodi?->kode_prodi ?? 'INF-S1';
 
         // A.1 Cover
         $cover = true;
@@ -2206,22 +2189,15 @@ class RpsPdfController extends Controller
             ->exists();
 
         // A.3 Visi & Misi Fak
-        $visiMisiFak = false;
-        if ($rps->prodi && $rps->prodi->fakultas_id) {
-            $visiMisiFak = VisiMisi::where('tipe', 'Fakultas')
-                ->where('fakultas_id', $rps->prodi->fakultas_id)
-                ->whereNotNull('visi')->where('visi', '!=', '')
-                ->exists();
-        }
+        $visiMisiFak = VisiMisi::where('tipe', 'Fakultas')
+            ->when($fakultasId, fn ($q) => $q->where('fakultas_id', $fakultasId))
+            ->whereNotNull('visi')->where('visi', '!=', '')
+            ->exists();
 
         // A.4 Visi & Misi Prodi
-        $visiMisiProdi = false;
-        if ($rps->prodi_id) {
-            $visiMisiProdi = VisiMisi::where('tipe', 'Prodi')
-                ->where('prodi_id', $rps->prodi_id)
-                ->whereNotNull('visi')->where('visi', '!=', '')
-                ->exists();
-        }
+        $visiMisiProdi = VisiMisi::where('tipe', 'Prodi')
+            ->whereNotNull('visi')->where('visi', '!=', '')
+            ->exists();
 
         // A.5 Identitas Mata Kuliah
         $identitasMk = false;
@@ -2324,14 +2300,13 @@ class RpsPdfController extends Controller
             'ujian' => $ujian,
         ];
 
-        // Fetch Kaprodi for the RPS's prodi
+        // Fetch Kaprodi for single prodi
         $kaprodiUser = \App\Models\User::where('role', 'Kaprodi')
-            ->whereHas('profil', function ($query) use ($rps) {
-                if ($rps->prodi) {
-                    $query->where('prodi', $rps->prodi->nama_prodi)
-                        ->orWhere('prodi', $rps->prodi->kode_prodi);
-                }
-            })->first();
+            ->whereHas('profil', function ($query) use ($prodiName, $prodiKode) {
+                $query->where('prodi', $prodiName)
+                    ->orWhere('prodi', $prodiKode);
+            })->first()
+            ?? \App\Models\User::where('role', 'Kaprodi')->first();
 
         $kaprodiName = $kaprodiUser ? trim(($kaprodiUser->profil?->gelar_depan ? $kaprodiUser->profil->gelar_depan.' ' : '').$kaprodiUser->name.($kaprodiUser->profil?->gelar_belakang ? ', '.$kaprodiUser->profil->gelar_belakang : '')) : null;
         $kaprodiNidn = $kaprodiUser?->profil?->nidn;
@@ -2342,7 +2317,7 @@ class RpsPdfController extends Controller
 
         $tglDibuat = $rps->created_at ? $rps->created_at->translatedFormat('d F Y') : date('d F Y');
 
-        $pdf = Pdf::loadView('pdf.kelengkapan-pdf', compact('rps', 'details', 'kaprodiName', 'kaprodiNidn', 'tglPengesahan', 'tglDibuat'));
+        $pdf = Pdf::loadView('pdf.kelengkapan-pdf', compact('rps', 'prodi', 'details', 'kaprodiName', 'kaprodiNidn', 'tglPengesahan', 'tglDibuat'));
         $pdf->setPaper('a4', 'portrait');
 
         return $pdf->download('Kelengkapan_RPS_'.str_replace('/', '_', $rps->kode_mk).'.pdf');

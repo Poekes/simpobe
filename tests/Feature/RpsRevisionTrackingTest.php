@@ -34,7 +34,6 @@ class RpsRevisionTrackingTest extends TestCase
             'kode_mk' => $mk->kode_mk,
             'koordinator_id' => $dosen->id,
             'user_id' => $dosen->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
             'status_konfirmasi' => 'Pending',
         ]);
@@ -68,7 +67,6 @@ class RpsRevisionTrackingTest extends TestCase
             'kode_mk' => $mk->kode_mk,
             'koordinator_id' => $dosen->id,
             'user_id' => $dosen->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
             'status_konfirmasi' => 'Ditolak',
             'catatan_revisi' => 'Mohon sesuaikan pustaka terbaru.',
@@ -107,7 +105,6 @@ class RpsRevisionTrackingTest extends TestCase
             'kode_mk' => $mk1->kode_mk,
             'koordinator_id' => $kaprodi->id,
             'user_id' => $kaprodi->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
             'status_konfirmasi' => 'Sudah Direvisi',
         ]);
@@ -116,7 +113,6 @@ class RpsRevisionTrackingTest extends TestCase
             'kode_mk' => $mk2->kode_mk,
             'koordinator_id' => $kaprodi->id,
             'user_id' => $kaprodi->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
             'status_konfirmasi' => 'Disetujui',
         ]);

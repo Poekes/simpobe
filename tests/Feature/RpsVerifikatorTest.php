@@ -30,7 +30,6 @@ class RpsVerifikatorTest extends TestCase
             'kode_mk' => $mk->kode_mk,
             'koordinator_id' => $sekprodi->id,
             'user_id' => $sekprodi->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
 
@@ -57,7 +56,6 @@ class RpsVerifikatorTest extends TestCase
             'kode_mk' => $mk->kode_mk,
             'koordinator_id' => $kaprodi->id,
             'user_id' => $kaprodi->id,
-            'prodi_id' => $prodi->id,
             'tahun_ajaran' => '2025/2026',
         ]);
 

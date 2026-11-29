@@ -48,7 +48,9 @@
 
     $koordinatorUser = $rps->koordinator;
     $koordinatorName = $koordinatorUser ? formatDosenWithGelar($koordinatorUser) : '-';
-    $rawProdiName = $rps->prodi->nama_prodi ?? '';
+    $prodi = $prodi ?? \App\Models\Prodi::current();
+    $fakultas = $prodi?->fakultas ?? \App\Models\Fakultas::current();
+    $rawProdiName = $prodi?->nama_prodi ?? 'S1 Informatika';
     $displayProdiName = (preg_match('/D4\s+Keperawatan Anestesiologi/i', $rawProdiName))
         ? trim(preg_replace('/\bD4\s+/i', '', $rawProdiName))
         : $rawProdiName;
@@ -722,7 +724,7 @@
     <table style="width: 100%; border-collapse: collapse; border: none; margin: 0; padding: 0;">
         <tr>
             <td style="border: none; padding: 0; font-size: 8.5pt; color: #2e3e5b; text-align: left; font-family: Arial, Helvetica, sans-serif; font-weight: bold;">
-                RPS: {{ $rps->mataKuliah->nama_mk ?? 'Mata Kuliah' }} &mdash; {{ $displayProdiName ?: ($rps->prodi->nama_prodi ?? 'Prodi') }}
+                RPS: {{ $rps->mataKuliah->nama_mk ?? 'Mata Kuliah' }} &mdash; {{ $displayProdiName ?: ($prodi?->nama_prodi ?? 'S1 Informatika') }}
             </td>
             <td style="border: none; padding: 0; font-size: 8.5pt; color: #4b5563; text-align: right; font-family: Arial, Helvetica, sans-serif; font-weight: bold;">
                 Halaman <span class="pagenum"></span>
@@ -775,9 +777,9 @@
                 
                 <div style="font-size: 10pt; font-family: Arial, sans-serif; line-height: 1.8; font-weight: bold; margin-top: 40px; color: #ffffff;">
                     <div style="text-transform: uppercase;">{{ $koordinatorName }}</div>
-                    <div style="text-transform: uppercase;">PROGRAM STUDI {{ $displayProdiName ?: ($rps->prodi->nama_prodi ?? '-') }}</div>
-                    <div style="text-transform: uppercase;">{{ $rps->prodi?->program_label ?? 'PROGRAM SARJANA' }}</div>
-                    <div style="text-transform: uppercase;">FAKULTAS {{ $rps->prodi->fakultas->nama_fakultas ?? '-' }}</div>
+                    <div style="text-transform: uppercase;">PROGRAM STUDI {{ $displayProdiName ?: ($prodi?->nama_prodi ?? '-') }}</div>
+                    <div style="text-transform: uppercase;">{{ $prodi?->program_label ?? 'PROGRAM SARJANA' }}</div>
+                    <div style="text-transform: uppercase;">FAKULTAS {{ $fakultas?->nama_fakultas ?? '-' }}</div>
                     <div style="text-transform: uppercase;">UNIVERSITAS HARAPAN BANGSA</div>
                     <div style="text-transform: uppercase;">TA. {{ $rps->tahun_ajaran ?? '-' }}</div>
                 </div>
@@ -815,9 +817,9 @@
             
             <div class="manual-lecturer-info">
                 <div>{{ $koordinatorName }}</div>
-                <div>PROGRAM STUDI {{ $displayProdiName ?: ($rps->prodi->nama_prodi ?? '-') }}</div>
-                <div>{{ strtoupper($rps->prodi?->program_label ?? 'PROGRAM SARJANA') }}</div>
-                <div>FAKULTAS {{ $rps->prodi->fakultas->nama_fakultas ?? '-' }}</div>
+                <div>PROGRAM STUDI {{ $displayProdiName ?: ($prodi?->nama_prodi ?? '-') }}</div>
+                <div>{{ strtoupper($prodi?->program_label ?? 'PROGRAM SARJANA') }}</div>
+                <div>FAKULTAS {{ $fakultas?->nama_fakultas ?? '-' }}</div>
                 <div>UNIVERSITAS HARAPAN BANGSA</div>
                 <div>TA. {{ $rps->tahun_ajaran ?? '-' }}</div>
             </div>
@@ -861,9 +863,9 @@
             
             <div class="lecturer-info">
                 <div style="text-transform: uppercase;">{{ $koordinatorName }}</div>
-                <div style="text-transform: uppercase;">PROGRAM STUDI {{ $displayProdiName ?: ($rps->prodi->nama_prodi ?? '-') }}</div>
-                <div style="text-transform: uppercase;">{{ $rps->prodi?->program_label ?? 'PROGRAM SARJANA' }}</div>
-                <div style="text-transform: uppercase;">FAKULTAS {{ $rps->prodi->fakultas->nama_fakultas ?? '-' }}</div>
+                <div style="text-transform: uppercase;">PROGRAM STUDI {{ $displayProdiName ?: ($prodi?->nama_prodi ?? '-') }}</div>
+                <div style="text-transform: uppercase;">{{ $prodi?->program_label ?? 'PROGRAM SARJANA' }}</div>
+                <div style="text-transform: uppercase;">FAKULTAS {{ $fakultas?->nama_fakultas ?? '-' }}</div>
                 <div style="text-transform: uppercase;">UNIVERSITAS HARAPAN BANGSA</div>
                 <div style="text-transform: uppercase;">TA. {{ $rps->tahun_ajaran ?? '-' }}</div>
             </div>
@@ -889,7 +891,7 @@
 
 <!-- PAGE 3: VISI MISI FAKULTAS -->
 <div class="page-break" style="page-break-before: always;">
-    <h2 class="text-center font-bold uppercase text-navy" style="text-align: center; color: #2e3e5b;">VISI DAN MISI FAKULTAS {{ strtoupper($rps->prodi->fakultas->nama_fakultas ?? '') }}<br>UNIVERSITAS HARAPAN BANGSA</h2>
+    <h2 class="text-center font-bold uppercase text-navy" style="text-align: center; color: #2e3e5b;">VISI DAN MISI FAKULTAS {{ strtoupper($fakultas?->nama_fakultas ?? '') }}<br>UNIVERSITAS HARAPAN BANGSA</h2>
     <div class="mt-4" style="margin-top: 20px;">
         <h3 class="font-bold text-gold" style="color: #b5894b; margin-top: 15px;">Visi</h3>
         <div style="text-align: justify;">{!! $visiFakultas->visi ?? 'Visi Fakultas belum diatur.' !!}</div>
@@ -903,7 +905,7 @@
 
 <!-- PAGE 4: VISI MISI PRODI -->
 <div class="page-break" style="page-break-before: always;">
-    <h2 class="text-center font-bold uppercase text-navy" style="text-align: center; color: #2e3e5b;">VISI DAN MISI PROGRAM STUDI {{ strtoupper($displayProdiName ?: ($rps->prodi->nama_prodi ?? '')) }}<br>FAKULTAS {{ strtoupper($rps->prodi->fakultas->nama_fakultas ?? '') }}<br>UNIVERSITAS HARAPAN BANGSA</h2>
+    <h2 class="text-center font-bold uppercase text-navy" style="text-align: center; color: #2e3e5b;">VISI DAN MISI PROGRAM STUDI {{ strtoupper($displayProdiName ?: ($prodi?->nama_prodi ?? '')) }}<br>FAKULTAS {{ strtoupper($fakultas?->nama_fakultas ?? '') }}<br>UNIVERSITAS HARAPAN BANGSA</h2>
     <div class="mt-4" style="margin-top: 20px;">
         <h3 class="font-bold text-gold" style="color: #b5894b; margin-top: 15px;">Visi</h3>
         <div style="text-align: justify;">{!! $visiProdi->visi ?? 'Visi Prodi belum diatur.' !!}</div>
@@ -928,8 +930,8 @@
             </td>
             <td colspan="5" class="text-center align-middle bg-grey" style="border: 1px solid #000; padding: 10px; vertical-align: middle;">
                 <h2 class="font-bold uppercase text-navy" style="margin: 0; font-size: 15pt; line-height: 1.2;">UNIVERSITAS HARAPAN BANGSA</h2>
-                <h3 class="font-bold uppercase text-navy" style="margin: 0; font-size: 12pt; line-height: 1.2;">FAKULTAS {{ strtoupper($rps->prodi->fakultas->nama_fakultas ?? '-') }}</h3>
-                <h4 class="font-bold uppercase text-navy" style="margin: 0; font-size: 11pt; line-height: 1.2;">PROGRAM STUDI {{ strtoupper($displayProdiName ?: ($rps->prodi->nama_prodi ?? '-')) }} {{ strtoupper($rps->prodi?->program_label ?? 'PROGRAM SARJANA') }}</h4>
+                <h3 class="font-bold uppercase text-navy" style="margin: 0; font-size: 12pt; line-height: 1.2;">FAKULTAS {{ strtoupper($fakultas?->nama_fakultas ?? '-') }}</h3>
+                <h4 class="font-bold uppercase text-navy" style="margin: 0; font-size: 11pt; line-height: 1.2;">PROGRAM STUDI {{ strtoupper($displayProdiName ?: ($prodi?->nama_prodi ?? '-')) }} {{ strtoupper($prodi?->program_label ?? 'PROGRAM SARJANA') }}</h4>
                 <h5 class="font-bold uppercase text-navy" style="margin: 0; font-size: 10pt; line-height: 1.2; margin-top: 2px;">TA. {{ $rps->tahun_ajaran ?? '-' }}</h5>
             </td>
         </tr>
@@ -1140,7 +1142,7 @@
             <td class="sidebar-navy" style="width:15%;">Penilaian</td>
             <td style="padding:0;">
                 @php
-                    $prodiName = $rps->prodi->nama_prodi ?? '';
+                    $prodiName = $prodi?->nama_prodi ?? 'S1 Informatika';
                     if ($prodiName === 'S1 Farmasi' || $prodiName === 'Profesi Apoteker') {
                         $labels = [
                             'kehadiran' => 'Partisipasi',
@@ -1259,7 +1261,7 @@
 
                     // If saved bahanKajianItems is empty, fallback to BkMk mapping or details materials
                     if (empty($bahanKajianItems)) {
-                        $prodi = $rps->mataKuliah?->prodi ?? $rps->prodi;
+                        $bkProdi = $rps->mataKuliah?->prodi ?? $prodi?->nama_prodi;
                         $kurikulumId = $rps->mataKuliah?->kurikulum_id;
                         $bkMks = \App\Models\BkMk::where('kode_mk', $rps->kode_mk)
                             ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
@@ -1268,7 +1270,7 @@
                         if ($bkMks->isNotEmpty()) {
                             foreach ($bkMks as $item) {
                                 $bkModel = \App\Models\BahanKajian::where('kode_bk', $item->kode_bk)
-                                    ->when($prodi, fn ($q) => $q->where('prodi', $prodi))
+                                    ->when($bkProdi, fn ($q) => $q->where('prodi', $bkProdi))
                                     ->first();
                                 if ($bkModel && ! empty(trim((string) $bkModel->bahan_kajian))) {
                                     $bahanKajianItems[] = trim((string) $bkModel->bahan_kajian);
@@ -1507,8 +1509,8 @@
                     @forelse($subCodes as $scCode)
                         @php
                             $kurikulumId = $rps->mataKuliah?->kurikulum_id;
-                            $prodiName = $rps->prodi?->nama_prodi;
-                            $prodiKode = $rps->prodi?->kode_prodi;
+                            $prodiName = $prodi?->nama_prodi;
+                            $prodiKode = $prodi?->kode_prodi;
                             $scModel = \App\Models\SubCpmk::where('kode_sub_cpmk', $scCode)
                                 ->when($kurikulumId, fn($q) => $q->where('kurikulum_id', $kurikulumId))
                                 ->when($prodiName, function($q) use ($prodiName, $prodiKode) {
@@ -1795,7 +1797,7 @@
                             </tr>
                             <tr>
                                 <td class="font-bold" style="border: 1px solid #000; border-left: none;">Program Studi</td>
-                                <td style="border: 1px solid #000;">: {{ $displayProdiName ?: ($rps->prodi->nama_prodi ?? '-') }}</td>
+                                <td style="border: 1px solid #000;">: {{ $displayProdiName ?: ($prodi?->nama_prodi ?? '-') }}</td>
                                 <td class="font-bold" style="border: 1px solid #000;">Pertemuan ke</td>
                                 <td style="border: 1px solid #000; border-right: none;">: {{ is_array($tugas->pertemuan) ? implode(', ', $tugas->pertemuan) : $tugas->pertemuan }}</td>
                             </tr>
@@ -1822,8 +1824,8 @@
                                             }
                                             foreach (array_filter(array_map('trim', $subCodes)) as $scCode) {
                                                 $kurikulumId = $rps->mataKuliah?->kurikulum_id;
-                                                $prodiName = $rps->prodi?->nama_prodi;
-                                                $prodiKode = $rps->prodi?->kode_prodi;
+                                                $prodiName = $prodi?->nama_prodi;
+                                                $prodiKode = $prodi?->kode_prodi;
                                                 $scModel = \App\Models\SubCpmk::where('kode_sub_cpmk', $scCode)
                                                     ->when($kurikulumId, fn($q) => $q->where('kurikulum_id', $kurikulumId))
                                                     ->when($prodiName, function($q) use ($prodiName, $prodiKode) {
@@ -1953,7 +1955,7 @@
             </tr>
             <tr>
                 <td class="font-bold">Program Studi</td>
-                <td>: {{ $displayProdiName ?: ($rps->prodi->nama_prodi ?? '-') }}</td>
+                <td>: {{ $displayProdiName ?: ($prodi?->nama_prodi ?? '-') }}</td>
                 <td class="font-bold">Tahun Akademik</td>
                 <td>: {{ $rps->tahun_ajaran ?? '-' }}</td>
             </tr>
@@ -2166,7 +2168,7 @@
             <tr>
                 <td style="padding: 2px 0; font-weight: bold;">Program Studi</td>
                 <td>:</td>
-                <td>{{ $displayProdiName ?: ($rps->prodi?->nama_prodi ?? '-') }}</td>
+                <td>{{ $displayProdiName ?: ($prodi?->nama_prodi ?? '-') }}</td>
             </tr>
             <tr>
                 <td style="padding: 2px 0; font-weight: bold;">Tahun Ajaran</td>

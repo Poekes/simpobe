@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Kurikulum extends Model
@@ -14,7 +13,6 @@ class Kurikulum extends Model
     protected $table = 'kurikulums';
 
     protected $fillable = [
-        'prodi_id',
         'nama_kurikulum',
         'tahun',
         'is_aktif',
@@ -27,11 +25,6 @@ class Kurikulum extends Model
             'is_aktif' => 'boolean',
             'tahun' => 'integer',
         ];
-    }
-
-    public function prodi(): BelongsTo
-    {
-        return $this->belongsTo(Prodi::class, 'prodi_id');
     }
 
     public function cpls(): HasMany

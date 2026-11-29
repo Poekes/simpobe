@@ -24,7 +24,6 @@ class Rps extends Model
         'integrasi_pkm',
         'prasyarat_kode_mk',
         'user_id',
-        'prodi_id',
         'tahun_ajaran',
         'konfirmasi_kaprodi',
         'status_konfirmasi',
@@ -52,9 +51,9 @@ class Rps extends Model
         return $this->belongsTo(User::class, 'koordinator_id');
     }
 
-    public function prodi(): BelongsTo
+    public function resolvedProdi(): ?Prodi
     {
-        return $this->belongsTo(Prodi::class, 'prodi_id');
+        return Prodi::current();
     }
 
     public function pengampu(): BelongsToMany
@@ -131,22 +130,18 @@ class Rps extends Model
             ->exists();
 
         // A.3 Visi & Misi Fak
-        $visiMisiFak = false;
-        if ($this->prodi && $this->prodi->fakultas_id) {
-            $visiMisiFak = VisiMisi::where('tipe', 'Fakultas')
-                ->where('fakultas_id', $this->prodi->fakultas_id)
-                ->whereNotNull('visi')->where('visi', '!=', '')
-                ->exists();
-        }
+        $prodi = Prodi::current();
+        $fakultasId = $prodi?->fakultas_id ?? Fakultas::current()?->id;
+
+        $visiMisiFak = VisiMisi::where('tipe', 'Fakultas')
+            ->when($fakultasId, fn ($q) => $q->where('fakultas_id', $fakultasId))
+            ->whereNotNull('visi')->where('visi', '!=', '')
+            ->exists();
 
         // A.4 Visi & Misi Prodi
-        $visiMisiProdi = false;
-        if ($this->prodi_id) {
-            $visiMisiProdi = VisiMisi::where('tipe', 'Prodi')
-                ->where('prodi_id', $this->prodi_id)
-                ->whereNotNull('visi')->where('visi', '!=', '')
-                ->exists();
-        }
+        $visiMisiProdi = VisiMisi::where('tipe', 'Prodi')
+            ->whereNotNull('visi')->where('visi', '!=', '')
+            ->exists();
 
         // A.5 Identitas Mata Kuliah
         $identitasMk = false;
@@ -231,6 +226,10 @@ class Rps extends Model
     {
         $koordinator = $this->koordinator;
         $isKoordinatorKaprodi = $koordinator && $koordinator->isStrictKaprodi();
+        $prodi = Prodi::current();
+        $fakultasName = $prodi?->fakultas?->nama_fakultas ?? Fakultas::currentName();
+        $prodiName = $prodi?->nama_prodi ?? 'S1 Informatika';
+        $prodiKode = $prodi?->kode_prodi ?? 'INF-S1';
 
         if ($isKoordinatorKaprodi) {
             // Coordinator is Kaprodi -> Verifier must be Dekan
@@ -238,10 +237,8 @@ class Rps extends Model
                 $q->where('role', 'Dekan')
                     ->orWhereHas('profil', fn ($p) => $p->where('jabatan_struktural', 'Dekan'));
             })
-                ->whereHas('profil', function ($query) {
-                    if ($this->prodi && $this->prodi->fakultas) {
-                        $query->where('fakultas', $this->prodi->fakultas->nama_fakultas);
-                    }
+                ->whereHas('profil', function ($query) use ($fakultasName) {
+                    $query->where('fakultas', $fakultasName);
                 })->first();
 
             if (! $dekanUser) {
@@ -267,12 +264,17 @@ class Rps extends Model
             $q->where('role', 'Kaprodi')
                 ->orWhereHas('profil', fn ($p) => $p->where('jabatan_struktural', 'Kaprodi'));
         })
-            ->whereHas('profil', function ($query) {
-                if ($this->prodi) {
-                    $query->where('prodi', $this->prodi->nama_prodi)
-                        ->orWhere('prodi', $this->prodi->kode_prodi);
-                }
+            ->whereHas('profil', function ($query) use ($prodiName, $prodiKode) {
+                $query->where('prodi', $prodiName)
+                    ->orWhere('prodi', $prodiKode);
             })->first();
+
+        if (! $kaprodiUser) {
+            $kaprodiUser = User::where(function ($q) {
+                $q->where('role', 'Kaprodi')
+                    ->orWhereHas('profil', fn ($p) => $p->where('jabatan_struktural', 'Kaprodi'));
+            })->first();
+        }
 
         $name = $kaprodiUser ? trim(($kaprodiUser->profil?->gelar_depan ? $kaprodiUser->profil->gelar_depan.' ' : '').$kaprodiUser->name.($kaprodiUser->profil?->gelar_belakang ? ', '.$kaprodiUser->profil->gelar_belakang : '')) : null;
 

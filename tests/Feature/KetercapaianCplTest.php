@@ -72,7 +72,6 @@ class KetercapaianCplTest extends TestCase
 
         // 3. Setup Kurikulum
         $kurikulum = Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum Informatika 2026',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -117,7 +116,6 @@ class KetercapaianCplTest extends TestCase
 
         // 3. Setup Kurikulum
         $kurikulum = Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum Informatika 2026',
             'tahun' => 2026,
             'is_aktif' => true,
@@ -178,7 +176,6 @@ class KetercapaianCplTest extends TestCase
             'fakultas_id' => $fakultas->id,
         ]);
         $kurikulum = Kurikulum::create([
-            'prodi_id' => $prodi->id,
             'nama_kurikulum' => 'Kurikulum 2026',
             'tahun' => 2026,
             'is_aktif' => true,

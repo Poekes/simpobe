@@ -2,10 +2,8 @@
     <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
         <h3 class="text-lg font-bold text-gray-800 uppercase">Daftar Program Studi</h3>
         
-        @if(auth()->user()->level == 1)
+        @if(auth()->user()->level == 1 && $prodis->total() === 0)
         <div class="flex items-center gap-4">
-            <input wire:model.live="search" type="text" class="border-gray-300 rounded-lg text-sm w-64" placeholder="Cari Nama atau Kode Prodi...">
-            
             <x-button wire:click="$set('confirmingProdiAddition', true)" class="bg-indigo-600">
                 Tambah Prodi
             </x-button>

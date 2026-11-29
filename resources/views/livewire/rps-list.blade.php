@@ -46,17 +46,6 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-4 w-full md:w-auto justify-end">
-                        <!-- Filter Prodi -->
-                        <div class="flex items-center gap-2">
-                            <label class="text-[10px] font-black uppercase tracking-wider text-slate-500">Prodi</label>
-                            <select wire:model.live="filterProdiId" class="rounded-xl border-slate-200 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm text-xs py-1.5 px-3 bg-white">
-                                <option value="">Semua</option>
-                                @foreach($allProdis as $prodiItem)
-                                    <option value="{{ $prodiItem->id }}">{{ $prodiItem->nama_prodi }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-
                         <!-- Filter Tahun Ajaran -->
                         <div class="flex items-center gap-2">
                             <label class="text-[10px] font-black uppercase tracking-wider text-slate-500">Tahun Ajaran</label>
@@ -210,7 +199,7 @@
                                         {{ $rps->koordinator?->name ?? '-' }}
                                     </td>
                                     <td class="p-4 text-slate-500 font-medium">
-                                        {{ $rps->prodi?->nama_prodi ?? '-' }}
+                                        {{ $singleProdi?->nama_prodi ?? 'S1 Informatika' }}
                                     </td>
                                     <td class="p-4 font-medium text-slate-700">
                                         <span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
@@ -399,7 +388,7 @@
                     <div>
                         <div class="text-[10px] font-bold text-indigo-400 uppercase tracking-widest">Detail RPS OBE</div>
                         <h3 class="text-lg font-black mt-1">{{ $selectedRps->kode_mk }} - {{ $selectedRps->mataKuliah?->nama_mk ?? '-' }}</h3>
-                        <p class="text-xs text-slate-400 mt-1">Koordinator: {{ $selectedRps->koordinator?->name ?? '-' }} | Prodi: {{ $selectedRps->prodi?->nama_prodi ?? '-' }} | Tahun Ajaran: {{ $selectedRps->tahun_ajaran ?: '2025/2026' }}</p>
+                        <p class="text-xs text-slate-400 mt-1">Koordinator: {{ $selectedRps->koordinator?->name ?? '-' }} | Prodi: {{ $singleProdi?->nama_prodi ?? 'S1 Informatika' }} | Tahun Ajaran: {{ $selectedRps->tahun_ajaran ?: '2025/2026' }}</p>
                     </div>
                     <button type="button" wire:click="closeDetailModal" class="text-slate-400 hover:text-white transition-colors">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
@@ -765,14 +754,10 @@
 
                 <!-- Program Studi -->
                 <div>
-                    <x-label for="duplicateProdiId" value="{{ __('Program Studi') }}" />
-                    <select id="duplicateProdiId" class="mt-1 block w-full border-slate-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-xl shadow-sm text-sm" wire:model.defer="duplicateProdiId">
-                        <option value="">-- Pilih Program Studi --</option>
-                        @foreach($allProdis as $prodi)
-                            <option value="{{ $prodi->id }}">{{ $prodi->nama_prodi }} ({{ $prodi->jenjang }})</option>
-                        @endforeach
-                    </select>
-                    <x-input-error for="duplicateProdiId" class="mt-2" />
+                    <x-label value="{{ __('Program Studi') }}" />
+                    <div class="mt-1 block w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-sm font-medium text-slate-700">
+                        {{ $singleProdi?->nama_prodi ?? 'S1 Informatika' }} ({{ $singleProdi?->jenjang ?? 'S1' }})
+                    </div>
                 </div>
             </div>
         </x-slot>
@@ -878,7 +863,7 @@
                         <h4 class="text-sm font-bold text-slate-800">
                             {{ $historyRps->mataKuliah?->nama_mk ?? 'Mata Kuliah' }} ({{ $historyRps->kode_mk }})
                         </h4>
-                        <p class="text-xs text-slate-500 mt-0.5">Program Studi: {{ $historyRps->prodi?->nama_prodi ?? '-' }} | TA: {{ $historyRps->tahun_ajaran }}</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Program Studi: {{ $singleProdi?->nama_prodi ?? 'S1 Informatika' }} | TA: {{ $historyRps->tahun_ajaran }}</p>
                     </div>
                     <div class="text-right">
                         <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">
@@ -953,7 +938,7 @@
                 <div class="mb-4 bg-slate-50 border border-slate-100 p-3.5 rounded-xl flex items-center justify-between text-xs">
                     <div>
                         <div class="font-bold text-slate-800">{{ $kelengkapanRps->mataKuliah?->nama_mk }} ({{ $kelengkapanRps->kode_mk }})</div>
-                        <div class="text-[10px] text-slate-500 font-medium mt-0.5">Program Studi: {{ $kelengkapanRps->prodi?->nama_prodi }} | TA: {{ $kelengkapanRps->tahun_ajaran }}</div>
+                        <div class="text-[10px] text-slate-500 font-medium mt-0.5">Program Studi: {{ $singleProdi?->nama_prodi ?? 'S1 Informatika' }} | TA: {{ $kelengkapanRps->tahun_ajaran }}</div>
                     </div>
                     <div class="flex items-center gap-1">
                         <span class="text-[10px] font-black uppercase text-slate-400">Koordinator:</span>
