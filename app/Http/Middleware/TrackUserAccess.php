@@ -15,6 +15,10 @@ class TrackUserAccess
 {
     public const DEVICE_COOKIE_NAME = 'simpobe_device_id';
 
+    public const SESSION_VISITOR_TOKEN_KEY = 'visitor_device_recorded_token';
+
+    public const SESSION_VISITOR_USER_KEY = 'visitor_device_recorded_user_id';
+
     /**
      * Handle an incoming request.
      */
@@ -136,76 +140,83 @@ class TrackUserAccess
     }
 
     /**
-     * Record global website visitor once per device, updating activity metadata on revisit.
+     * Record global website visitor once per device storage/session without logging refreshes.
      */
     protected function recordUniqueDeviceVisitor(Request $request): void
     {
         try {
             $user = Auth::user();
             $userId = $user?->id;
+
+            $cookieToken = $request->cookie(self::DEVICE_COOKIE_NAME);
+            $hasValidCookieToken = is_string($cookieToken) && $cookieToken !== '' && strlen($cookieToken) <= 64;
+
+            $hasSession = $request->hasSession();
+            $sessionToken = $hasSession ? $request->session()->get(self::SESSION_VISITOR_TOKEN_KEY) : null;
+            $sessionUserId = $hasSession ? $request->session()->get(self::SESSION_VISITOR_USER_KEY) : null;
+
+            if ($hasValidCookieToken && is_string($sessionToken) && hash_equals($cookieToken, $sessionToken)) {
+                if ($userId === null || $sessionUserId === $userId) {
+                    return;
+                }
+
+                $existingVisitor = WebsiteVisitor::query()
+                    ->where('device_token', $cookieToken)
+                    ->first();
+
+                if ($existingVisitor !== null) {
+                    $existingVisitor->update([
+                        'user_id' => $userId,
+                        'user_name' => $user->name,
+                        'user_role' => $user->role ?? 'User',
+                        'prodi' => $user->profil?->prodi ?? $user->dosenProfil?->prodi,
+                    ]);
+                    $request->session()->put(self::SESSION_VISITOR_USER_KEY, $userId);
+
+                    return;
+                }
+            }
+
+            if ($hasValidCookieToken) {
+                $existingVisitor = WebsiteVisitor::query()
+                    ->where('device_token', $cookieToken)
+                    ->first();
+
+                if ($existingVisitor !== null) {
+                    if ($userId !== null && $existingVisitor->user_id !== $userId) {
+                        $existingVisitor->update([
+                            'user_id' => $userId,
+                            'user_name' => $user->name,
+                            'user_role' => $user->role ?? 'User',
+                            'prodi' => $user->profil?->prodi ?? $user->dosenProfil?->prodi,
+                        ]);
+                    }
+
+                    if ($hasSession) {
+                        $request->session()->put(self::SESSION_VISITOR_TOKEN_KEY, $existingVisitor->device_token);
+                        $request->session()->put(self::SESSION_VISITOR_USER_KEY, $userId ?? $existingVisitor->user_id);
+                    }
+
+                    return;
+                }
+            }
+
+            $deviceToken = $hasValidCookieToken ? $cookieToken : (string) Str::uuid();
             $userName = $user?->name;
             $prodi = $user?->profil?->prodi ?? $user?->dosenProfil?->prodi;
             $role = $user?->role ?? ($user ? 'User' : 'Guest');
 
             $ip = $request->ip();
             $userAgent = substr((string) ($request->userAgent() ?? ''), 0, 1000);
-            $fingerprint = hash('sha256', ($ip ?? '').'|'.$userAgent);
             $currentUrl = substr($request->fullUrl(), 0, 500);
             $refererHeader = $request->headers->get('referer');
             $referer = is_string($refererHeader) && $refererHeader !== '' ? substr($refererHeader, 0, 500) : null;
-
-            $cookieToken = $request->cookie(self::DEVICE_COOKIE_NAME);
-            $hasValidCookieToken = is_string($cookieToken) && $cookieToken !== '' && strlen($cookieToken) <= 64;
-
-            $visitor = null;
-
-            if ($hasValidCookieToken) {
-                $visitor = WebsiteVisitor::query()
-                    ->where('device_token', $cookieToken)
-                    ->first();
-            } else {
-                $visitor = WebsiteVisitor::query()
-                    ->where('device_fingerprint', $fingerprint)
-                    ->first();
-
-                if ($visitor !== null) {
-                    Cookie::queue(cookie(self::DEVICE_COOKIE_NAME, $visitor->device_token, 60 * 24 * 365 * 5));
-                }
-            }
-
-            if ($visitor !== null) {
-                $parsedAgent = WebsiteVisitor::parseUserAgent($userAgent);
-                $updates = [
-                    'ip_address' => $ip,
-                    'user_agent' => $userAgent,
-                    'device_fingerprint' => $fingerprint,
-                    'device_type' => $parsedAgent['device_type'],
-                    'browser' => $parsedAgent['browser'],
-                    'platform' => $parsedAgent['platform'],
-                    'last_url' => $currentUrl,
-                    'last_visited_at' => now(),
-                    'visit_count' => $visitor->visit_count + 1,
-                ];
-
-                if ($user !== null) {
-                    $updates['user_id'] = $userId;
-                    $updates['user_name'] = $userName;
-                    $updates['user_role'] = $role;
-                    $updates['prodi'] = $prodi;
-                }
-
-                $visitor->update($updates);
-
-                return;
-            }
-
-            $deviceToken = $hasValidCookieToken ? $cookieToken : (string) Str::uuid();
             $parsedAgent = WebsiteVisitor::parseUserAgent($userAgent);
             $now = now();
 
             WebsiteVisitor::query()->create([
                 'device_token' => $deviceToken,
-                'device_fingerprint' => $fingerprint,
+                'device_fingerprint' => null,
                 'user_id' => $userId,
                 'user_name' => $userName,
                 'user_role' => $role,
@@ -225,6 +236,11 @@ class TrackUserAccess
 
             if (! $hasValidCookieToken) {
                 Cookie::queue(cookie(self::DEVICE_COOKIE_NAME, $deviceToken, 60 * 24 * 365 * 5));
+            }
+
+            if ($hasSession) {
+                $request->session()->put(self::SESSION_VISITOR_TOKEN_KEY, $deviceToken);
+                $request->session()->put(self::SESSION_VISITOR_USER_KEY, $userId);
             }
         } catch (\Throwable $e) {
             // Silence exception so response is not blocked

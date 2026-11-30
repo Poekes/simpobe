@@ -117,6 +117,7 @@ class VisitorLogPageTest extends TestCase
             'browser' => 'Chrome',
             'platform' => 'Windows',
             'ip_address' => '192.168.10.11',
+            'first_visited_at' => now('Asia/Jakarta')->subDays(5)->setTime(10, 0)->utc(),
         ]);
 
         WebsiteVisitor::factory()->create([
@@ -127,16 +128,21 @@ class VisitorLogPageTest extends TestCase
             'browser' => 'Safari',
             'platform' => 'iOS',
             'ip_address' => '172.16.0.5',
+            'first_visited_at' => now('Asia/Jakarta')->setTime(12, 0)->utc(),
         ]);
 
         session([
             EnsureVisitorPagePassword::SESSION_KEY => EnsureVisitorPagePassword::expectedToken(),
         ]);
 
+        $todayJakarta = now('Asia/Jakarta')->format('Y-m-d');
+        $fiveDaysAgoJakarta = now('Asia/Jakarta')->subDays(5)->format('Y-m-d');
+
         Livewire::test(VisitorLogViewer::class)
             ->assertStatus(200)
             ->assertSee('Budi Santoso')
             ->assertSee('Tamu / Guest')
+            ->assertDontSee('w-9 h-9 rounded-full', false)
             ->set('userType', 'logged_in')
             ->assertSee('Budi Santoso')
             ->assertDontSee('172.16.0.5')
@@ -150,41 +156,72 @@ class VisitorLogPageTest extends TestCase
             ->set('deviceType', '')
             ->set('search', 'S1 Informatika')
             ->assertSee('Budi Santoso')
+            ->assertDontSee('172.16.0.5')
+            ->call('resetFilters')
+            ->assertSee('Budi Santoso')
+            ->assertSee('172.16.0.5')
+            ->set('dateFrom', $todayJakarta)
+            ->set('dateTo', $todayJakarta)
+            ->assertSee('172.16.0.5')
+            ->assertDontSee('Budi Santoso')
+            ->set('dateFrom', $fiveDaysAgoJakarta)
+            ->set('dateTo', $fiveDaysAgoJakarta)
+            ->assertSee('Budi Santoso')
             ->assertDontSee('172.16.0.5');
     }
 
-    public function test_global_website_tracking_records_once_per_device_even_across_pages_and_ip_change(): void
+    public function test_global_website_tracking_ignores_refreshes_and_keeps_one_row_per_device_storage(): void
     {
         $chromeUa = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
-        $firstResponse = $this->withHeaders(['User-Agent' => $chromeUa])->get('/');
+        $firstResponse = $this->get('/', ['User-Agent' => $chromeUa]);
         $firstResponse->assertStatus(200);
         $firstResponse->assertCookie(TrackUserAccess::DEVICE_COOKIE_NAME);
 
         $this->assertDatabaseCount('website_visitors', 1);
 
-        $this->withHeaders(['User-Agent' => $chromeUa])->get('/informasi-kurikulum')->assertStatus(200);
-        $this->withHeaders(['User-Agent' => $chromeUa])->get('/panduan')->assertStatus(200);
-        $this->withHeaders(['User-Agent' => $chromeUa])->get('/login')->assertStatus(200);
-
-        $this->assertDatabaseCount('website_visitors', 1);
-
         $visitor = WebsiteVisitor::firstOrFail();
+        $this->assertSame(1, $visitor->visit_count);
+
+        $this->withCookie(TrackUserAccess::DEVICE_COOKIE_NAME, $visitor->device_token)
+            ->withSession([TrackUserAccess::SESSION_VISITOR_TOKEN_KEY => $visitor->device_token])
+            ->get('/', ['User-Agent' => $chromeUa])
+            ->assertStatus(200);
+
+        $this->withCookie(TrackUserAccess::DEVICE_COOKIE_NAME, $visitor->device_token)
+            ->withSession([TrackUserAccess::SESSION_VISITOR_TOKEN_KEY => $visitor->device_token])
+            ->get('/informasi-kurikulum', ['User-Agent' => $chromeUa])
+            ->assertStatus(200);
+
+        $this->withCookie(TrackUserAccess::DEVICE_COOKIE_NAME, $visitor->device_token)
+            ->withSession([TrackUserAccess::SESSION_VISITOR_TOKEN_KEY => $visitor->device_token])
+            ->get('/panduan', ['User-Agent' => $chromeUa])
+            ->assertStatus(200);
 
         $this->withCookie(TrackUserAccess::DEVICE_COOKIE_NAME, $visitor->device_token)
             ->withServerVariables(['REMOTE_ADDR' => '10.99.88.77'])
-            ->withHeaders(['User-Agent' => $chromeUa])
-            ->get('/')
+            ->get('/login', ['User-Agent' => $chromeUa])
             ->assertStatus(200);
 
         $this->assertDatabaseCount('website_visitors', 1);
 
         $visitor->refresh();
-        $this->assertSame(5, $visitor->visit_count);
+        $this->assertSame(1, $visitor->visit_count);
         $this->assertSame('Desktop', $visitor->device_type);
         $this->assertSame('Chrome', $visitor->browser);
         $this->assertSame('Windows', $visitor->platform);
         $this->assertSame(url('/'), (string) $visitor->first_url);
+    }
+
+    public function test_clearing_browser_storage_and_cookies_records_new_visitor_even_with_same_ip_and_user_agent(): void
+    {
+        $chromeUa = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0.0.0';
+
+        $this->get('/', ['User-Agent' => $chromeUa])->assertStatus(200);
+        $this->assertDatabaseCount('website_visitors', 1);
+
+        $this->get('/', ['User-Agent' => $chromeUa])->assertStatus(200);
+        $this->assertDatabaseCount('website_visitors', 2);
     }
 
     public function test_distinct_devices_are_recorded_separately_and_login_enriches_same_device(): void
@@ -216,25 +253,32 @@ class VisitorLogPageTest extends TestCase
         $desktopUa = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Firefox/132.0';
         $mobileUa = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
 
-        $this->withHeaders(['User-Agent' => $desktopUa])->get('/')->assertStatus(200);
+        $this->get('/', ['User-Agent' => $desktopUa])->assertStatus(200);
         $this->assertDatabaseCount('website_visitors', 1);
 
+        $desktopVisitor = WebsiteVisitor::firstOrFail();
+
         $this->actingAs($user)
-            ->withHeaders(['User-Agent' => $desktopUa])
-            ->get('/dashboard')
+            ->withCookie(TrackUserAccess::DEVICE_COOKIE_NAME, $desktopVisitor->device_token)
+            ->withSession([TrackUserAccess::SESSION_VISITOR_TOKEN_KEY => $desktopVisitor->device_token])
+            ->get('/dashboard', ['User-Agent' => $desktopUa])
             ->assertStatus(200);
 
         $this->assertDatabaseCount('website_visitors', 1);
 
-        $desktopVisitor = WebsiteVisitor::firstOrFail();
+        $desktopVisitor->refresh();
+        $this->assertSame(1, $desktopVisitor->visit_count);
         $this->assertSame($user->id, $desktopVisitor->user_id);
         $this->assertSame('Dosen Informatika', $desktopVisitor->user_name);
         $this->assertSame('S1 Informatika', $desktopVisitor->prodi);
         $this->assertSame('Firefox', $desktopVisitor->browser);
 
         $this->app['auth']->forgetGuards();
+        $this->flushSession();
 
-        $this->withHeaders(['User-Agent' => $mobileUa])->get('/informasi-kurikulum')->assertStatus(200);
+        $this->withCookie(TrackUserAccess::DEVICE_COOKIE_NAME, '')
+            ->get('/informasi-kurikulum', ['User-Agent' => $mobileUa])
+            ->assertStatus(200);
 
         $this->assertDatabaseCount('website_visitors', 2);
         $this->assertDatabaseHas('website_visitors', [
@@ -290,7 +334,8 @@ class VisitorLogPageTest extends TestCase
         $this->actingAs($user)
             ->get('/lihat/pengunjung')
             ->assertStatus(200)
-            ->assertSee('Catatan Pengunjung Global Website')
+            ->assertSee('Catatan Pengunjung Website')
+            ->assertSee('Daftar Perangkat Pengunjung Global')
             ->assertSee('Kunci Halaman');
     }
 }

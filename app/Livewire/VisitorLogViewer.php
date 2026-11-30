@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Http\Middleware\EnsureVisitorPagePassword;
 use App\Models\WebsiteVisitor;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -19,6 +20,10 @@ class VisitorLogViewer extends Component
     public string $userType = '';
 
     public string $deviceType = '';
+
+    public string $dateFrom = '';
+
+    public string $dateTo = '';
 
     public int $perPage = 25;
 
@@ -57,11 +62,62 @@ class VisitorLogViewer extends Component
     }
 
     /**
+     * Reset pagination when start date filter changes.
+     */
+    public function updatingDateFrom(): void
+    {
+        $this->resetPage();
+    }
+
+    /**
+     * Reset pagination when end date filter changes.
+     */
+    public function updatingDateTo(): void
+    {
+        $this->resetPage();
+    }
+
+    /**
      * Reset pagination when page size changes.
      */
     public function updatingPerPage(): void
     {
         $this->resetPage();
+    }
+
+    /**
+     * Clear all active filters and return to the first page.
+     */
+    public function resetFilters(): void
+    {
+        $this->reset(['search', 'userType', 'deviceType', 'dateFrom', 'dateTo']);
+        $this->resetPage();
+    }
+
+    /**
+     * Parse a YYYY-MM-DD date string in Asia/Jakarta timezone into UTC bounds.
+     */
+    protected function parseDateFilter(string $date, bool $startOfDay): ?Carbon
+    {
+        $trimmed = trim($date);
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $trimmed) !== 1) {
+            return null;
+        }
+
+        try {
+            $parsed = Carbon::createFromFormat('Y-m-d', $trimmed, 'Asia/Jakarta');
+
+            if (! $parsed instanceof Carbon) {
+                return null;
+            }
+
+            return $startOfDay
+                ? $parsed->startOfDay()->utc()
+                : $parsed->endOfDay()->utc();
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**
@@ -87,7 +143,7 @@ class VisitorLogViewer extends Component
 
         $query = WebsiteVisitor::query()
             ->with('user')
-            ->orderByDesc('last_visited_at')
+            ->orderByDesc('first_visited_at')
             ->orderByDesc('id');
 
         $trimmedSearch = trim($this->search);
@@ -118,6 +174,24 @@ class VisitorLogViewer extends Component
             $query->where('device_type', $this->deviceType);
         }
 
+        $fromDate = $this->parseDateFilter($this->dateFrom, true);
+
+        if ($fromDate !== null) {
+            $query->where('first_visited_at', '>=', $fromDate);
+        }
+
+        $toDate = $this->parseDateFilter($this->dateTo, false);
+
+        if ($toDate !== null) {
+            $query->where('first_visited_at', '<=', $toDate);
+        }
+
+        $hasActiveFilters = $trimmedSearch !== ''
+            || $this->userType !== ''
+            || $this->deviceType !== ''
+            || $this->dateFrom !== ''
+            || $this->dateTo !== '';
+
         $perPage = in_array($this->perPage, [15, 25, 50, 100], true) ? $this->perPage : 25;
         $visitors = $query->paginate($perPage);
 
@@ -131,6 +205,7 @@ class VisitorLogViewer extends Component
             'guestDevicesCount' => $guestDevicesCount,
             'mobileDevicesCount' => $mobileDevicesCount,
             'desktopDevicesCount' => $desktopDevicesCount,
+            'hasActiveFilters' => $hasActiveFilters,
         ])->layout($layout);
     }
 }
