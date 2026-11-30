@@ -6,7 +6,7 @@ Aplikasi ini dirancang untuk mendukung proses pengelolaan pembelajaran berbasis 
 
 ## Versi Gratis
 
-Repository ini menyediakan **versi gratis aplikasi SimpOBE** yang dapat digunakan sebagai referensi dan diimplementasikan pada lingkup Program Studi Informatika dengan konfigurasi maksimal **2 program studi**.
+Repository ini menyediakan **versi gratis aplikasi SimpOBE** yang dapat digunakan sebagai referensi dan diimplementasikan pada lingkup Program Studi Informatika dengan konfigurasi hanya **1 program studi**.
 
 Versi ini menggunakan data dan konfigurasi Program Studi Informatika sebagai contoh implementasi. Pengguna dapat mempelajari struktur sistem, fitur, serta alur pengelolaan OBE yang tersedia.
 
