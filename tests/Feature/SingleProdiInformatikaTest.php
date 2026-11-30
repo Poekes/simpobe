@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Models\VisiMisi;
 use Database\Seeders\DosenInformatikaSeeder;
 use Database\Seeders\DummyRpsSeeder;
+use Database\Seeders\SimpobeSqlSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
@@ -219,5 +220,22 @@ class SingleProdiInformatikaTest extends TestCase
             $this->assertNotNull($subCpmk);
             $this->assertNotEmpty($subCpmk->materi_pembelajaran);
         }
+    }
+
+    /**
+     * Verify SimpobeSqlSeeder safely splits SQL statements and skips non-MySQL drivers.
+     */
+    public function test_simpobe_sql_seeder_parses_statements_and_skips_sqlite(): void
+    {
+        $sql = "-- comment\n/* block comment; */\nINSERT INTO `mata_kuliah` VALUES ('IK;101', 'It\\'s OK; still string', 'double''quote;');\n/*!40101 SET NAMES utf8mb4 */;\n";
+
+        $statements = SimpobeSqlSeeder::extractSqlStatements($sql);
+
+        $this->assertCount(2, $statements);
+        $this->assertStringStartsWith('INSERT INTO `mata_kuliah`', $statements[0]);
+        $this->assertSame('/*!40101 SET NAMES utf8mb4 */', $statements[1]);
+
+        $this->seed(SimpobeSqlSeeder::class);
+        $this->assertSame(0, User::count());
     }
 }
