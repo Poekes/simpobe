@@ -84,8 +84,8 @@
                     @csrf
 
                     <div>
-                        <x-label for="email" value="{{ __('Email') }}" class="text-slate-700 font-semibold text-xs" />
-                        <x-input id="email" class="block mt-1.5 w-full bg-slate-50 border-slate-200 text-slate-800 focus:bg-white focus:border-indigo-500 focus:ring-indigo-550 rounded-lg text-sm shadow-sm" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" />
+                        <x-label for="email" value="{{ __('Email / Username') }}" class="text-slate-700 font-semibold text-xs" />
+                        <x-input id="email" class="block mt-1.5 w-full bg-slate-50 border-slate-200 text-slate-800 focus:bg-white focus:border-indigo-500 focus:ring-indigo-550 rounded-lg text-sm shadow-sm" type="text" name="email" :value="old('email')" required autofocus autocomplete="username" />
                     </div>
 
                     <div>

@@ -106,9 +106,10 @@ class SingleProdiInformatikaTest extends TestCase
             'andi.wijaya@simpobe.ac.id',
             'dewi.lestari@simpobe.ac.id',
             'rizky.pratama@simpobe.ac.id',
+            'obe-informatika@simpobe.ac.id',
         ];
 
-        $this->assertSame(5, User::count());
+        $this->assertSame(6, User::count());
         $this->assertDatabaseMissing('users', ['email' => 'old.user@example.com']);
         $this->assertDatabaseMissing('dosen_profils', ['nik' => '999999999']);
 
@@ -121,6 +122,11 @@ class SingleProdiInformatikaTest extends TestCase
 
         $kaprodi = User::where('email', 'budi.santoso@simpobe.ac.id')->first();
         $this->assertSame(1, (int) $kaprodi->level);
+
+        $obeInformatika = User::where('email', 'obe-informatika@simpobe.ac.id')->first();
+        $this->assertNotNull($obeInformatika);
+        $this->assertSame(1, (int) $obeInformatika->level);
+        $this->assertSame('Kaprodi', $obeInformatika->role);
 
         $rps->refresh();
         $this->assertSame($kaprodi->id, $rps->koordinator_id);

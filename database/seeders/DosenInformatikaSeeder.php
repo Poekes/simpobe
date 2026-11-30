@@ -126,6 +126,18 @@ class DosenInformatikaSeeder extends Seeder
                 'jabatan_fungsional' => 'Asisten Ahli',
                 'jabatan_struktural' => null,
             ],
+            [
+                'name' => 'OBE Informatika',
+                'email' => 'obe-informatika@simpobe.ac.id',
+                'role' => 'Kaprodi',
+                'level' => 1,
+                'nik' => '110101006',
+                'nidn' => '0606068606',
+                'gelar_depan' => null,
+                'gelar_belakang' => null,
+                'jabatan_fungsional' => 'Lektor',
+                'jabatan_struktural' => 'Admin OBE',
+            ],
         ];
 
         $emails = array_column($dummyDosens, 'email');
