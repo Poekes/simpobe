@@ -11,7 +11,9 @@
 </head>
 <body>
     {{ $slot }} {{-- Ini tempat Livewire merender kontennya --}}
-    
+
+    <x-whatsapp-floating />
+
     @livewireScripts
 </body>
 </html>

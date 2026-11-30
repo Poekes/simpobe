@@ -23,6 +23,8 @@
             {{ $slot }}
         </div>
 
+        <x-whatsapp-floating />
+
         @livewireScripts
     </body>
 </html>

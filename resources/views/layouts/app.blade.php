@@ -37,6 +37,8 @@
             </main>
         </div>
 
+        <x-whatsapp-floating />
+
         @stack('modals')
 
         @livewireScripts

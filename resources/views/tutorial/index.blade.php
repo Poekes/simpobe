@@ -473,5 +473,7 @@
 
     </div>
 
+    <x-whatsapp-floating />
+
 </body>
 </html>
