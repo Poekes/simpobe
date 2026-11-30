@@ -14,23 +14,37 @@ class SimpobeSqlSeeder extends Seeder
      */
     public function run(): void
     {
-        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+        $driver = DB::getDriverName();
+
+        if (! in_array($driver, ['mysql', 'mariadb'], true)) {
+            $this->command?->warn("SimpobeSqlSeeder dilewati: driver database '{$driver}' bukan MySQL/MariaDB.");
+
             return;
         }
 
-        if (Schema::hasTable('mata_kuliah') && DB::table('mata_kuliah')->count() > 1) {
-            return;
+        if (Schema::hasTable('mata_kuliah')) {
+            $existingCount = DB::table('mata_kuliah')->count();
+
+            if ($existingCount > 1) {
+                $this->command?->info("SimpobeSqlSeeder dilewati: tabel mata_kuliah sudah memiliki {$existingCount} data.");
+
+                return;
+            }
         }
 
         $sqlPath = base_path('simpobe.sql');
 
         if (! File::exists($sqlPath)) {
+            $this->command?->warn("SimpobeSqlSeeder dilewati: file {$sqlPath} tidak ditemukan.");
+
             return;
         }
 
         $statements = self::extractSqlStatements(File::get($sqlPath));
 
         if ($statements === []) {
+            $this->command?->warn('SimpobeSqlSeeder dilewati: tidak ada query SQL yang terbaca dari simpobe.sql.');
+
             return;
         }
 
@@ -38,6 +52,8 @@ class SimpobeSqlSeeder extends Seeder
 
         try {
             Schema::dropAllTables();
+
+            $executed = 0;
 
             foreach ($statements as $statement) {
                 $upper = strtoupper(ltrim($statement));
@@ -47,10 +63,14 @@ class SimpobeSqlSeeder extends Seeder
                 }
 
                 DB::unprepared($statement);
+                $executed++;
             }
         } finally {
             Schema::enableForeignKeyConstraints();
         }
+
+        $totalMk = Schema::hasTable('mata_kuliah') ? DB::table('mata_kuliah')->count() : 0;
+        $this->command?->info("SimpobeSqlSeeder selesai: {$executed} query dijalankan, total mata_kuliah sekarang {$totalMk}.");
     }
 
     /**
