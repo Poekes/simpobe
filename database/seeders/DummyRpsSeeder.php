@@ -82,12 +82,22 @@ class DummyRpsSeeder extends Seeder
             ]
         );
 
-        for ($i = 1; $i <= 4; $i++) {
+        $topics = [
+            1 => 'dasar web',
+            2 => 'HTML/CSS',
+            3 => 'Javascript',
+            4 => 'Backend PHP',
+        ];
+
+        foreach ($topics as $i => $topic) {
             SubCpmk::updateOrCreate(
-                ['kode_sub_cpmk' => 'SUB-CPMK-'.$i],
                 [
                     'kurikulum_id' => $kurikulum->id,
-                    'uraian_sub_cpmk' => 'Mahasiswa mampu memahami konsep '.($i === 1 ? 'dasar web' : ($i === 2 ? 'HTML/CSS' : ($i === 3 ? 'Javascript' : 'Backend PHP'))),
+                    'kode_sub_cpmk' => 'SUB-CPMK-'.$i,
+                ],
+                [
+                    'uraian_sub_cpmk' => 'Mahasiswa mampu memahami konsep '.$topic,
+                    'materi_pembelajaran' => 'Materi '.$topic,
                     'prodi' => 'S1 Informatika',
                 ]
             );

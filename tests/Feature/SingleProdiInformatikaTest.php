@@ -11,9 +11,11 @@ use App\Models\Fakultas;
 use App\Models\Kurikulum;
 use App\Models\Prodi;
 use App\Models\Rps;
+use App\Models\SubCpmk;
 use App\Models\User;
 use App\Models\VisiMisi;
 use Database\Seeders\DosenInformatikaSeeder;
+use Database\Seeders\DummyRpsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
@@ -197,5 +199,25 @@ class SingleProdiInformatikaTest extends TestCase
 
         $this->assertSame(1, Prodi::count());
         $this->assertDatabaseMissing('prodi', ['kode_prodi' => 'SI-S1']);
+    }
+
+    /**
+     * Verify DummyRpsSeeder populates IK2201 and Sub-CPMK records with materi_pembelajaran.
+     */
+    public function test_dummy_rps_seeder_populates_sub_cpmk_with_materi_pembelajaran(): void
+    {
+        $this->seed(DummyRpsSeeder::class);
+        $this->seed(DummyRpsSeeder::class);
+
+        $this->assertDatabaseHas('mata_kuliah', [
+            'kode_mk' => 'IK2201',
+            'prodi' => 'S1 Informatika',
+        ]);
+
+        for ($i = 1; $i <= 4; $i++) {
+            $subCpmk = SubCpmk::where('kode_sub_cpmk', 'SUB-CPMK-'.$i)->first();
+            $this->assertNotNull($subCpmk);
+            $this->assertNotEmpty($subCpmk->materi_pembelajaran);
+        }
     }
 }
