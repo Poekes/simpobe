@@ -125,6 +125,9 @@
                 <p class="text-slate-500 text-xs font-medium">
                     &copy; {{ date('Y') }} • Universitas Harapan Bangsa. Hak Cipta Dilindungi.
                 </p>
+                <a href="{{ route('visitors.index') }}" class="text-[11px] font-semibold text-slate-400 hover:text-indigo-600 transition">
+                    Catatan Pengunjung
+                </a>
             </div>
         </footer>
     </div>

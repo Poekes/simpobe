@@ -39,4 +39,8 @@ return [
         'number' => env('WHATSAPP_NUMBER', '6289635002203'),
     ],
 
+    'visitor_page' => [
+        'password' => env('password_page_pengunjung') ?: env('PASSWORD_PAGE_PENGUNJUNG'),
+    ],
+
 ];

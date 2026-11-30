@@ -20,5 +20,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         \Livewire\Livewire::component('profile.update-profile-information-form', \App\Livewire\Profile\UpdateProfileInformationForm::class);
+        \Livewire\Livewire::addPersistentMiddleware([
+            \App\Http\Middleware\EnsureVisitorPagePassword::class,
+        ]);
     }
 }

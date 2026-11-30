@@ -15,6 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\TrackUserAccess::class,
         ]);
+
+        $middleware->alias([
+            'visitor.password' => \App\Http\Middleware\EnsureVisitorPagePassword::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

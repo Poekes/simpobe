@@ -1,6 +1,6 @@
 <nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
     @php
-        $isManajemenDataActive = request()->routeIs('fakultas.*', 'prodi.*', 'session.*', 'site-settings.*', 'users.*', 'visi-misi.*');
+        $isManajemenDataActive = request()->routeIs('fakultas.*', 'prodi.*', 'session.*', 'visitors.*', 'site-settings.*', 'users.*', 'visi-misi.*');
         $isKurikulumObeActive = request()->routeIs('kurikulum.*', 'pl.*', 'cpl.*', 'cpl-pl.*', 'bk.*', 'cpl-bk.*', 'mata-kuliah.*', 'bk-mk.*', 'cpl-mk.*', 'cplbk-mk.*', 'cpmk.*', 'sub-cpmk.*', 'relasi.*', 'metodepenilaian.*');
         $isRpsActive = request()->routeIs('rps.*');
         $isPenilaianObeActive = request()->routeIs('mahasiswa.*', 'penilaian.*', 'portofolio.*', 'cpl.ketercapaian', 'cpl.analisis');
@@ -43,6 +43,8 @@
                                 @endif
                                 <x-dropdown-link href="{{ route('users.dosen') }}" :active="request()->routeIs('users.*')" wire:navigate.hover> Data Dosen </x-dropdown-link>
                                 <x-dropdown-link href="{{ route('visi-misi.index') }}" :active="request()->routeIs('visi-misi.*')" wire:navigate.hover> Visi &amp; Misi </x-dropdown-link>
+                                <div class="border-t border-gray-100"></div>
+                                <x-dropdown-link href="{{ route('visitors.index') }}" :active="request()->routeIs('visitors.*')"> Catatan Pengunjung </x-dropdown-link>
                             </x-slot>
                         </x-dropdown>
                     </div>
@@ -216,6 +218,7 @@
                 @endif
                 <x-responsive-nav-link href="{{ route('users.dosen') }}" :active="request()->routeIs('users.*')" wire:navigate.hover> Data Dosen </x-responsive-nav-link>
                 <x-responsive-nav-link href="{{ route('visi-misi.index') }}" :active="request()->routeIs('visi-misi.*')" wire:navigate.hover> Visi &amp; Misi </x-responsive-nav-link>
+                <x-responsive-nav-link href="{{ route('visitors.index') }}" :active="request()->routeIs('visitors.*')"> Catatan Pengunjung </x-responsive-nav-link>
             </div>
 
             <div class="border-t border-gray-200 pt-2">

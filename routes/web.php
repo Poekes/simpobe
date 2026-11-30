@@ -26,6 +26,7 @@ use App\Http\Controllers\RelasiCapaianController;
 use App\Http\Controllers\RpsPdfController;
 use App\Http\Controllers\SubCpmkController;
 use App\Http\Controllers\TutorialController;
+use App\Http\Controllers\VisitorPageAuthController;
 use Illuminate\Support\Facades\Route;
 
 // Rute Publik (Tanpa Login)
@@ -37,6 +38,13 @@ Route::get('/panduan', [TutorialController::class, 'index'])->name('tutorial.ind
 Route::get('/panduan/download', [TutorialController::class, 'downloadPdf'])->name('tutorial.pdf');
 Route::get('/rps/{id}/pdf', [RpsPdfController::class, 'generate'])->name('rps.pdf');
 Route::get('/rps/{id}/manual', [RpsPdfController::class, 'generateManual'])->name('rps.manual');
+Route::get('/lihat/pengunjung', \App\Livewire\VisitorLogViewer::class)
+    ->middleware('visitor.password')
+    ->name('visitors.index');
+Route::post('/lihat/pengunjung', [VisitorPageAuthController::class, 'store'])
+    ->name('visitors.authenticate');
+Route::post('/lihat/pengunjung/lock', [VisitorPageAuthController::class, 'destroy'])
+    ->name('visitors.lock');
 
 // Rute yang Memerlukan Autentikasi (Jetstream & Verified)
 Route::middleware([
