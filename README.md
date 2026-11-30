@@ -38,7 +38,7 @@ Setiap perguruan tinggi memiliki kebijakan, struktur kurikulum, dan kebutuhan im
 
 Jika institusi Anda tertarik untuk mengimplementasikan SimpOBE, mendapatkan pendampingan, atau membutuhkan aplikasi dengan fitur yang disesuaikan dengan kebutuhan program studi maupun perguruan tinggi, silakan hubungi:
 
-**WhatsApp: 0896-35002203**
+**WhatsApp: 0896-35002203** (Dr. Imam Ahmad Ashari, S.Kom., M.Kom.)
 
 Kami terbuka untuk berdiskusi dan menjadwalkan sosialisasi mengenai implementasi OBE, demonstrasi aplikasi, serta peluang pengembangan sistem sesuai kebutuhan institusi.
 
